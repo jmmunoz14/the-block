@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+
+# Kotlin 2.x compiler/daemon caches
+.kotlin/
+
+# Machine-specific SDK path
+local.properties
+
+# IDE: Android Studio regenerates everything it needs on import
+.idea/
+*.iml
+
+# Native builds
+.externalNativeBuild/
+.cxx/
+
+# Android Studio artifacts
+captures/
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db
