@@ -1,0 +1,46 @@
+# Decisions
+
+Short records of notable decisions: context → decision → consequence. Scope and acceptance criteria are in `SPEC.md`.
+
+## D1. Native Android with Jetpack Compose, MVVM + UDF
+- **Context:** the challenge allows any stack. The role is Android.
+- **Decision:** a single-module Compose app. Each screen exposes one immutable `UiState`, takes user intents as `Action`s, and sends one-off events through a `Channel`.
+- **Consequence:** predictable state that's easy to test. Modularization is deferred (overkill for the timebox) and listed as future work.
+
+## D2. Fake API behind an interface; the repository is the single source of truth
+- **Context:** no backend is provided, but the bid state must update everywhere.
+- **Decision:** `FakeAuctionApi` implements `AuctionApi` (suspend, `Result`, simulated latency). The repository holds auction state in a `StateFlow` that every screen observes.
+- **Consequence:** a bid updates the list and the detail screen at once. A Retrofit implementation can replace the fake without changes above the repository.
+
+## D3. Time normalization
+- **Context:** the dataset has only synthetic `auction_start` values (Mar 31 – Apr 6), with no end time and no timezone. Lots with bids span the whole range.
+- **Decision:** a 7-day duration. All times are shifted by one `Duration` at launch so the first lot ends 10 minutes after launch. There's no "upcoming" state.
+- **Consequence:** existing bids stay consistent, an auction ends roughly every hour, and the demo is reproducible. `Instant`/`Duration` math handles month and year rollovers.
+
+## D4. Two kinds of time: display vs. status
+- **Context:** the countdown text changes every second, but sorting, badges and bid availability only change when an auction ends.
+- **Decision:** the countdown composable ticks for display only. The repository derives Open/Expired from `(endsAt, now)` using an expiry ticker that wakes up only at the next `endsAt`.
+- **Consequence:** no per-second recomposition of lists. Every screen agrees on status. Tests use a clock tied to virtual time.
+
+## D5. Bidding rules
+- **Decision:** a $500 increment, and bids must be multiples of $500 (every current bid in the dataset is). Reserve **status** is shown, never the amount. A pure `BidValidator` returns a sealed result.
+- **Consequence:** rules are trivially unit-testable and match the data.
+
+## D6. Buyer-first Buy Now; purchased lots are delisted
+- **Context:** what should happen when a bid reaches the Buy Now price?
+- **Decision:** a bid ≥ Buy Now is never placed as a bid. The buyer is offered the purchase at the (lower or equal) Buy Now price, with confirmation. A purchased lot is removed from the inventory. Expired lots stay, marked "Expired."
+- **Consequence:** the buyer never overpays or loses a car they could have bought outright. Invariant: `current_bid < buy_now_price`.
+
+## D7. Atomic auction mutations
+- **Context:** check-then-act races could lose bids or sell a car twice.
+- **Decision:** the fake server wraps validate + mutate in a `Mutex` (latency outside the lock) and versions each lot. The repository applies results with `update { }`, and only when the version is newer.
+- **Consequence:** at most one purchase per vehicle, and late responses can't roll back state. In production this would be a DB transaction or optimistic locking.
+
+## D8. No Paging 3
+- **Context:** 200 local items.
+- **Decision:** load everything and filter in the ViewModel.
+- **Consequence:** simpler code, and no conflict between `PagingData` snapshots and live bid updates. With a real backend: server-side filtering + Paging 3 with a `RemoteMediator` + Room as the source of truth.
+
+## D9. Testing with fakes over mocks
+- **Decision:** `FakeAuctionApi`, a fake `Clock`, Turbine for flows, and Compose UI tests for critical bid states.
+- **Consequence:** tests check behavior, not call order, and survive refactors.
