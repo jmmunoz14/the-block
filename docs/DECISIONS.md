@@ -44,3 +44,13 @@ Short records of notable decisions: context → decision → consequence. Scope 
 ## D9. Testing with fakes over mocks
 - **Decision:** `FakeAuctionApi`, a fake `Clock`, Turbine for flows, and Compose UI tests for critical bid states.
 - **Consequence:** tests check behavior, not call order, and survive refactors.
+
+## D10. Kotlin stays on the AGP built-in version; libraries step back instead
+- **Context:** AGP 9.4.1 ships with Kotlin 2.2.10. The 2.2 compiler can read library metadata up to 2.3. Coil 3.5 and later are built against `kotlin-stdlib` 2.4 and fail to compile. They also pull Compose 1.11–1.12, which is ahead of the BOM.
+- **Decision:** keep the toolchain from the template (Kotlin 2.2.10) and pick library versions that work with it: Coil 3.4.0 (stdlib 2.3.10) and kotlinx.serialization 1.9.0.
+- **Consequence:** the toolchain stays as the template generated it, and nothing forces a compiler upgrade mid-timebox. Lint reports newer versions, and we ignore those warnings on purpose. Upgrading Kotlin, and then the libraries, is listed as future work.
+
+## D11. Dynamic color off
+- **Context:** on Android 12+, Material You dynamic color replaces the theme's colors with colors from the user's wallpaper.
+- **Decision:** `TheBlockTheme(dynamicColor = false)` by default. Screens use only `MaterialTheme.colorScheme` roles, never hardcoded colors.
+- **Consequence:** the brand palette always applies, and changing it means editing only `core/theme/`.

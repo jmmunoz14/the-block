@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">The Block</string>
+    <string name="navigate_back">Back</string>
+    <string name="inventory_title">Inventory</string>
+    <string name="inventory_placeholder">Inventory coming soon</string>
+    <string name="inventory_open_sample">Open sample vehicle</string>
+    <string name="vehicle_detail_title">Vehicle</string>
+    <string name="vehicle_detail_placeholder">Vehicle %1$s</string>
 </resources>

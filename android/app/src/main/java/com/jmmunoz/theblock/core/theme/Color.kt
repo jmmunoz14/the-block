@@ -1,4 +1,4 @@
-package com.jmmunoz.theblock.ui.theme
+package com.jmmunoz.theblock.core.theme
 
 import androidx.compose.ui.graphics.Color
 

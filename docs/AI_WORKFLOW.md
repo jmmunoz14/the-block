@@ -33,3 +33,22 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - Rewrote `CLAUDE.md` principles to cover performance, not just readability.
 - **Validation:** decisions checked against the dataset profile (e.g. the $500 increment matches every current bid; lot D-0042 identified as a Buy Now edge case).
 - **Artifacts:** `SPEC.md`, `CLAUDE.md`, `AGENTS.md`, `DECISIONS.md`.
+
+---
+
+### Slice 0: Scaffold
+- **Prompt:** Read CLAUDE.md and SPEC.md, propose a plan for slice 0 on top of the Android Studio project: files, catalog dependencies and versions, how to read `data/vehicles.json` from outside the Gradle root, and whether the existing `.gitignore` files cover build output.
+- **Agent proposed:**
+  - Hilt 2.61 + KSP 2.3.15, Navigation Compose 2.10.2 with type-safe routes, `hilt-lifecycle-viewmodel-compose` 1.4.0, Coil 3, kotlinx.serialization, and the test libraries (coroutines-test, Turbine). All versions checked against Maven.
+  - `data/` is wired as an extra assets directory through `sourceSets`, with nothing copied.
+  - Theme moved to `core/theme`, plus placeholder Inventory/Detail screens and a minimal `@HiltViewModel` that reads the route argument.
+  - It flagged three things: a likely Kotlin 2.2 vs. newer-library metadata conflict, that `coil-network-okhttp` is a new artifact, and that placehold.co serves SVG by default.
+- **My corrections:**
+- **Validation:**
+  - `assembleDebug`, `testDebugUnitTest` and `lintDebug` pass. Lint has warnings only: version notices for pins we chose on purpose, and unused template resources.
+  - The APK contains `assets/vehicles.json`.
+  - On an API 35 emulator: list → detail → rotate (the id survives) → back works, the placeholder color scheme is used (dynamic color off), and there are no crashes.
+  - Coil 3.6.3 failed with a metadata error, so it was stepped back to 3.4.0 ([D10](DECISIONS.md#d10-kotlin-stays-on-the-agp-built-in-version-libraries-step-back-instead)).
+  - Dynamic color: [D11](DECISIONS.md#d11-dynamic-color-off).
+  - `git status --ignored` shows only `.gradle/`, `.idea/`, `build/`, `app/build/` and `local.properties` as ignored.
+- **Commits:**
