@@ -12,5 +12,13 @@ fun formatCad(amount: Long): String =
         .apply { maximumFractionDigits = 0 }
         .format(amount)
 
+/** Short labels for round amounts, e.g. `$10k`; anything else falls back to [formatCad]. */
+fun formatCadCompact(amount: Long): String =
+    if (amount != 0L && amount % 1_000 == 0L) {
+        "${NumberFormat.getCurrencyInstance(CANADA).currency?.getSymbol(CANADA)}${amount / 1_000}k"
+    } else {
+        formatCad(amount)
+    }
+
 /** e.g. `123,456 km`. */
 fun formatKm(km: Int): String = "${NumberFormat.getIntegerInstance(CANADA).format(km)} km"

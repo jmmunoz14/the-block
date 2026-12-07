@@ -1,18 +1,30 @@
 package com.jmmunoz.theblock.feature.inventory
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -24,7 +36,9 @@ import com.jmmunoz.theblock.domain.model.ReserveStatus
 import com.jmmunoz.theblock.domain.model.TitleStatus
 import com.jmmunoz.theblock.feature.inventory.components.InventoryEmpty
 import com.jmmunoz.theblock.feature.inventory.components.InventoryError
+import com.jmmunoz.theblock.feature.inventory.components.InventoryFilterBar
 import com.jmmunoz.theblock.feature.inventory.components.InventoryLoading
+import com.jmmunoz.theblock.feature.inventory.components.InventoryNoMatches
 import com.jmmunoz.theblock.feature.inventory.components.VehicleCard
 import com.jmmunoz.theblock.feature.inventory.components.previewCard
 import java.time.Duration
@@ -57,11 +71,58 @@ fun InventoryScreen(
             InventoryUiState.Loading -> InventoryLoading(contentModifier)
             InventoryUiState.Error -> InventoryError(onRetry = { onAction(InventoryAction.Retry) }, modifier = contentModifier)
             is InventoryUiState.Content ->
-                if (state.cards.isEmpty()) {
-                    InventoryEmpty(contentModifier)
-                } else {
-                    VehicleList(cards = state.cards, onVehicleClick = onVehicleClick, modifier = contentModifier)
-                }
+                InventoryContent(state = state, onAction = onAction, onVehicleClick = onVehicleClick, modifier = contentModifier)
+        }
+    }
+}
+
+@Composable
+private fun InventoryContent(
+    state: InventoryUiState.Content,
+    onAction: (InventoryAction) -> Unit,
+    onVehicleClick: (vehicleId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    val isScrolled by remember {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+    }
+    ScrollToTopOnFilterChange(filters = state.filters, listState = listState)
+
+    // The bar sits above the list, not inside it, so it stays pinned while the cards scroll.
+    Column(modifier = modifier) {
+        InventoryFilterBar(
+            searchText = state.searchText,
+            filters = state.filters,
+            options = state.options,
+            onAction = onAction,
+        )
+        // Read in the draw phase, so scrolling never recomposes the screen.
+        HorizontalDivider(Modifier.graphicsLayer { alpha = if (isScrolled) 1f else 0f })
+        val bodyModifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+        when {
+            state.cards.isNotEmpty() ->
+                VehicleList(cards = state.cards, listState = listState, onVehicleClick = onVehicleClick, modifier = bodyModifier)
+            state.totalListed == 0 -> InventoryEmpty(bodyModifier)
+            else -> InventoryNoMatches(onClearFilters = { onAction(InventoryAction.ClearFilters) }, modifier = bodyModifier)
+        }
+    }
+}
+
+/**
+ * New filters mean a new list, so start it from the top. The last filters seen are saved, so a
+ * rotation (same filters) keeps the scroll position. [filters] arrives together with the cards it
+ * produced, so the jump happens after the new list is in place.
+ */
+@Composable
+private fun ScrollToTopOnFilterChange(filters: InventoryFilters, listState: LazyListState) {
+    var lastFilters by rememberSaveable { mutableStateOf(filters) }
+    LaunchedEffect(filters) {
+        if (filters != lastFilters) {
+            lastFilters = filters
+            listState.scrollToItem(0)
         }
     }
 }
@@ -69,11 +130,13 @@ fun InventoryScreen(
 @Composable
 private fun VehicleList(
     cards: List<VehicleCardUiModel>,
+    listState: LazyListState,
     onVehicleClick: (vehicleId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier,
+        state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -95,6 +158,22 @@ private fun InventoryContentPreview() {
                     previewCard(id = "3", reserveStatus = ReserveStatus.Met, endsIn = Duration.ofDays(3)),
                     previewCard(id = "4", isExpired = true),
                 ),
+            ),
+            onAction = {},
+            onVehicleClick = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InventoryNoMatchesPreview() {
+    PreviewTheme {
+        InventoryScreen(
+            state = InventoryUiState.Content(
+                cards = emptyList(),
+                filters = InventoryFilters(query = "lamborghini"),
+                totalListed = 200,
             ),
             onAction = {},
             onVehicleClick = {},

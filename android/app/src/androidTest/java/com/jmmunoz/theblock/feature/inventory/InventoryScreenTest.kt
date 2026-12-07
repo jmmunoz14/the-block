@@ -3,10 +3,17 @@ package com.jmmunoz.theblock.feature.inventory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jmmunoz.theblock.R
 import com.jmmunoz.theblock.core.clock.Clock
@@ -15,6 +22,7 @@ import com.jmmunoz.theblock.core.ui.AuctionCountdown
 import com.jmmunoz.theblock.core.ui.LocalClock
 import com.jmmunoz.theblock.domain.model.ReserveStatus
 import com.jmmunoz.theblock.domain.model.TitleStatus
+import com.jmmunoz.theblock.feature.inventory.components.PriceRangeContent
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -101,6 +109,86 @@ class InventoryScreenTest {
         composeRule.onNodeWithText("2021 Toyota RAV4 XLE x").performClick()
 
         assertEquals(listOf("x"), clicked)
+    }
+
+    private fun content(
+        cards: List<VehicleCardUiModel> = listOf(card("x", Duration.ofHours(3))),
+        filters: InventoryFilters = InventoryFilters(),
+        totalListed: Int = cards.size,
+    ) = InventoryUiState.Content(
+        cards = cards,
+        filters = filters,
+        options = FilterOptions(makes = listOf("Honda", "Mazda"), models = listOf("CX-5"), bodyStyles = listOf("SUV")),
+        totalListed = totalListed,
+    )
+
+    @Test
+    fun typingInSearchSendsQueryChanged() {
+        val actions = mutableListOf<InventoryAction>()
+        setContent { InventoryScreen(content(), onAction = { actions += it }, onVehicleClick = {}) }
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("civic")
+
+        assertEquals(listOf<InventoryAction>(InventoryAction.QueryChanged("civic")), actions)
+    }
+
+    @Test
+    fun activeChipClearIconClearsThatFilterOnly() {
+        val actions = mutableListOf<InventoryAction>()
+        setContent {
+            InventoryScreen(content(filters = InventoryFilters(make = "Mazda")), onAction = { actions += it }, onVehicleClick = {})
+        }
+
+        val make = context.getString(R.string.filter_make)
+        composeRule.onNodeWithContentDescription(context.getString(R.string.filter_clear, make)).performClick()
+
+        assertEquals(listOf<InventoryAction>(InventoryAction.MakeSelected(null)), actions)
+    }
+
+    @Test
+    fun noMatchesOffersClearFilters() {
+        val actions = mutableListOf<InventoryAction>()
+        setContent {
+            InventoryScreen(
+                content(cards = emptyList(), filters = InventoryFilters(query = "lamborghini"), totalListed = 3),
+                onAction = { actions += it },
+                onVehicleClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText(context.getString(R.string.inventory_no_matches)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.clear_filters)).performClick()
+
+        assertEquals(listOf<InventoryAction>(InventoryAction.ClearFilters), actions)
+    }
+
+    @Test
+    fun priceSheetBlocksApplyWhileMinimumExceedsMaximum() {
+        val applied = mutableListOf<Pair<Long?, Long?>>()
+        setContent { PriceRangeContent(initialMin = null, initialMax = 20_000, onApply = { min, max -> applied += min to max }) }
+        val apply = composeRule.onNodeWithText(context.getString(R.string.price_apply))
+        val error = context.getString(R.string.price_min_above_max)
+
+        composeRule.onNodeWithText(context.getString(R.string.price_min)).performTextInput("30000")
+        composeRule.onNodeWithText(error).assertIsDisplayed()
+        apply.assertIsNotEnabled()
+
+        composeRule.onNodeWithText(context.getString(R.string.price_min)).performTextReplacement("15000")
+        composeRule.onNodeWithText(error).assertDoesNotExist()
+        apply.assertIsEnabled().performClick()
+
+        assertEquals(listOf<Pair<Long?, Long?>>(15_000L to 20_000L), applied)
+    }
+
+    @Test
+    fun searchBarStaysPinnedWhileTheListScrolls() {
+        val cards = (1..30).map { card("v$it", Duration.ofHours(it.toLong())) }
+        setContent { InventoryScreen(content(cards = cards), onAction = {}, onVehicleClick = {}) }
+
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(cards.lastIndex)
+
+        composeRule.onNodeWithText("2021 Toyota RAV4 XLE v30").assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
     }
 
     @Test

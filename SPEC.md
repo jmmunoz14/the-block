@@ -43,6 +43,11 @@ Timebox note: the challenge suggests 3–4 hours. We scope for clarity over surf
 - **Expired** (the timer reached zero): stays in the inventory with an **"Expired"** badge. The detail screen shows the outcome: `Reserve met / No reserve` (sold to the highest bidder) · `Reserve not met` · `No bids`.
 - When an auction ends, bidding and Buy Now are disabled. The **validator** makes the final call using the injected `Clock`, not the UI.
 
+**Search & filters**
+- The price filter and the price sorts use the **live displayed price** (current bid, or starting bid when there are no bids), so a lot can leave the results after a bid.
+- Price presets: Under $10k · $10k–$20k · $20k–$35k · $35k+ (bounds inclusive, no overlap), plus optional custom min/max.
+- Expired lots sort last under every sort order, not only "Ending soonest".
+
 ---
 
 ## 2. User stories & acceptance criteria

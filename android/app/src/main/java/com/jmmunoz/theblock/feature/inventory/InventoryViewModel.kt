@@ -1,5 +1,6 @@
 package com.jmmunoz.theblock.feature.inventory
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmmunoz.theblock.core.di.DefaultDispatcher
@@ -12,22 +13,31 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class InventoryViewModel @Inject constructor(
     private val repository: AuctionRepository,
+    private val savedStateHandle: SavedStateHandle,
     @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    // The repository emits only on load, mutation or expiry, never per second (D4).
-    val uiState: StateFlow<InventoryUiState> = repository.lots
-        .map { it.toUiState() }
+    // One key for the whole filter object, so a change like "new make, so clear the model" is one write (D20).
+    private val filters: StateFlow<InventoryFilters> =
+        savedStateHandle.getStateFlow(KEY_FILTERS, InventoryFilters())
+
+    // The repository emits only on load, mutation or expiry, never per second (D4). Filtering 200 lots
+    // is cheap, but it stays off the main thread like all list work.
+    private val filteredState = combine(repository.lots, filters) { lots, filters -> lots.toUiState(filters) }
         .flowOn(defaultDispatcher)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InventoryUiState.Loading)
+
+    // The search text skips the hop above, so the field always shows what was just typed.
+    val uiState: StateFlow<InventoryUiState> = combine(filteredState, filters) { state, live ->
+        if (state is InventoryUiState.Content) state.copy(searchText = live.query) else state
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InventoryUiState.Loading)
 
     init {
         load()
@@ -36,38 +46,57 @@ class InventoryViewModel @Inject constructor(
     fun onAction(action: InventoryAction) {
         when (action) {
             InventoryAction.Retry -> load()
+            is InventoryAction.QueryChanged -> updateFilters { copy(query = action.query) }
+            // Models belong to a make, so a different make clears the model.
+            is InventoryAction.MakeSelected -> updateFilters {
+                if (action.make == make) this else copy(make = action.make, model = null)
+            }
+            is InventoryAction.ModelSelected -> updateFilters { copy(model = action.model) }
+            is InventoryAction.BodyStyleSelected -> updateFilters { copy(bodyStyle = action.bodyStyle) }
+            is InventoryAction.PriceRangeApplied -> updateFilters { copy(minPrice = action.min, maxPrice = action.max) }
+            is InventoryAction.SortSelected -> updateFilters { copy(sort = action.sort) }
+            InventoryAction.ClearFilters -> updateFilters { InventoryFilters(sort = sort) }
         }
+    }
+
+    // Runs on the main thread only, so read-then-write can't race.
+    private inline fun updateFilters(transform: InventoryFilters.() -> InventoryFilters) {
+        savedStateHandle[KEY_FILTERS] = filters.value.transform()
     }
 
     // Clearing the error makes the repository report Loading again, so Retry needs no state of its own.
     private fun load() {
         viewModelScope.launch { repository.loadLots() }
     }
+
+    internal companion object {
+        const val KEY_FILTERS = "inventory_filters"
+    }
 }
 
-/**
- * Open lots by end time, soonest first; then expired lots, most recently ended first,
- * since a buyer cares more about what just closed than what closed hours ago (D19).
- */
-internal val EndingSoonest: Comparator<AuctionLot> =
-    compareBy<AuctionLot> { it.isExpired }
-        .thenComparator { a, b ->
-            if (a.isExpired) b.auction.endsAt.compareTo(a.auction.endsAt)
-            else a.auction.endsAt.compareTo(b.auction.endsAt)
-        }
-
-private fun LotsState.toUiState(): InventoryUiState = when (this) {
+private fun LotsState.toUiState(filters: InventoryFilters): InventoryUiState = when (this) {
     LotsState.Loading -> InventoryUiState.Loading
     is LotsState.Error -> InventoryUiState.Error
-    is LotsState.Loaded -> InventoryUiState.Content(
-        cards = lots
-            .filter { it.auction.status != AuctionStatus.Sold } // Sold lots are delisted (D6).
-            .sortedWith(EndingSoonest)
-            .map { it.toCardUiModel() },
-    )
+    is LotsState.Loaded -> {
+        val listed = lots.filter { it.auction.status != AuctionStatus.Sold } // Sold lots are delisted (D6).
+        InventoryUiState.Content(
+            cards = listed.applyFilters(filters).map { it.toCardUiModel() },
+            filters = filters,
+            options = listed.filterOptions(selectedMake = filters.make),
+            totalListed = listed.size,
+        )
+    }
 }
 
-private val AuctionLot.isExpired: Boolean get() = auction.status == AuctionStatus.Expired
+private fun List<AuctionLot>.filterOptions(selectedMake: String?) = FilterOptions(
+    makes = map { it.vehicle.make }.distinct().sorted(),
+    models = if (selectedMake == null) {
+        emptyList()
+    } else {
+        filter { it.vehicle.make == selectedMake }.map { it.vehicle.model }.distinct().sorted()
+    },
+    bodyStyles = map { it.vehicle.bodyStyle }.distinct().sorted(),
+)
 
 private fun AuctionLot.toCardUiModel() = VehicleCardUiModel(
     id = id,

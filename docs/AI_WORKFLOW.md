@@ -88,3 +88,23 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - Manual check on the emulator: 200 cards load after the spinner, and the first lot shows `10:00` in the urgent style. The "Reserve not met" badge was invisible (same color as the card) and was changed to `surface`.
   - Recomposition (Layout Inspector), pending: confirm the card's recomposition count stays flat while the countdown text increments. No stability config unless the card recomposes on ticks.
 - **Commits:**
+
+---
+
+### Slice 3: Search, filters, sort
+- **Prompt:** Read CLAUDE.md and SPEC.md, propose a plan for slice 3 (US-2): how filter state lives in `SavedStateHandle`, how it combines with the repository flow, how the search + filter bar stays pinned while scrolling, and the tests.
+- **Agent proposed:**
+  - A pure `InventoryFilters` model (query, make, model, body style, min/max price, sort) with `applyFilters`, sort comparators and `validatePriceRange`, all unit-testable without Android.
+  - The whole filter object under one `SavedStateHandle` key as `Serializable`, combined with `repository.lots` on `Default`; the search text bypasses the thread hop ([D20](DECISIONS.md#d20-filters-live-in-savedstatehandle-as-one-serializable-object)).
+  - The bar placed above the `LazyColumn` (pinned without `stickyHeader`), a divider shown via `derivedStateOf` once scrolled, and scroll-to-top only when the filters actually change (not on rotation).
+  - Token search ("2021 civic"), filter options from all listed lots, make → model with the model cleared on a make change, chips with a one-tap ✕, "Clear all", and a "no matches" state with Clear filters.
+  - Asked two questions: price filter UI, and where expired lots sort under non-default sorts.
+- **My corrections:**
+- **Validation:**
+  - `assembleDebug`, `testDebugUnitTest` (128 tests, 31 new: `InventoryFiltersTest` 20, `InventoryViewModelTest` +10 including restore from `SavedStateHandle`, a bid re-sorting a price sort, a $20,500 bid removing a lot from a max-$20k filter, expiry under a price sort; `FormattersTest` +1) and `lintDebug` (0 errors, no new warnings) pass.
+  - `connectedDebugAndroidTest`: `InventoryScreenTest` 10/10 (5 new: search input, chip ✕, Clear filters, price sheet min > max, bar stays pinned after scrolling to the end).
+  - Manual check on the emulator: search "honda", the Under $10k preset, the selected chip label, and rotation keeping filters. Found and fixed: closing the price sheet returned focus to the search field and re-opened the keyboard.
+  - Pending manual checks: fast typing in search (cursor stability), the min/max error on device, make → model menus.
+  - Noted for slice 6 (US-7): in phone landscape, the pinned bar takes about half the height.
+  - New decisions: [D20](DECISIONS.md#d20-filters-live-in-savedstatehandle-as-one-serializable-object), [D21](DECISIONS.md#d21-the-price-sheets-typed-values-are-a-local-draft); D19 extended.
+- **Commits:**

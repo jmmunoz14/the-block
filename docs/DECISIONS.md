@@ -95,3 +95,14 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** the spec says expired lots sort last, but not in what order among themselves.
 - **Decision:** open lots by `endsAt` ascending, then expired lots by `endsAt` descending.
 - **Consequence:** a lot that just closed sits right below the open lots, where a buyer still cares about it. Lots that closed hours ago sink to the bottom.
+- **Extension (slice 3):** expired lots go last under every sort order. Price and year sorts break ties by `endsAt`, so the order stays stable as bids land.
+
+## D20. Filters live in `SavedStateHandle` as one `Serializable` object
+- **Context:** filters must survive rotation (US-2) and ideally process death. Several fields change together (a new make clears the model).
+- **Decision:** `InventoryFilters` is a `java.io.Serializable` data class stored under one key and read with `getStateFlow`. The ViewModel `combine`s it with `repository.lots` and filters on `Default`. The search text is also passed to the UI straight from that flow, skipping the `flowOn` hop, so the text field never renders a stale value.
+- **Consequence:** one flow, atomic updates, and no new plugin (Parcelize would need `kotlin-parcelize`). Java serialization is slower than Parcelable, but irrelevant for one small object.
+
+## D21. The price sheet's typed values are a local draft
+- **Context:** a half-typed budget (or min > max) isn't a filter yet, and applying it on every keystroke would make the list jump.
+- **Decision:** the sheet keeps its min/max text in `rememberSaveable` until **Apply**. Validation is the pure, unit-tested `validatePriceRange`; Apply is disabled while min > max. Presets just fill the fields.
+- **Consequence:** the ViewModel only ever sees valid, applied ranges. The sheet is the one place where UI holds state that isn't in the UiState, and it's scoped to the sheet's lifetime.

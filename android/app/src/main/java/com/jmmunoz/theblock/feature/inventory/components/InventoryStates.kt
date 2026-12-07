@@ -41,6 +41,14 @@ fun InventoryEmpty(modifier: Modifier = Modifier) {
     CenteredMessage(message = stringResource(R.string.inventory_empty), modifier = modifier)
 }
 
+/** Lots are listed, but none match: the way out is one tap away. */
+@Composable
+fun InventoryNoMatches(onClearFilters: () -> Unit, modifier: Modifier = Modifier) {
+    CenteredMessage(message = stringResource(R.string.inventory_no_matches), modifier = modifier) {
+        Button(onClick = onClearFilters) { Text(stringResource(R.string.clear_filters)) }
+    }
+}
+
 @Composable
 private fun CenteredMessage(
     message: String,
@@ -73,4 +81,10 @@ private fun InventoryErrorPreview() {
 @Composable
 private fun InventoryEmptyPreview() {
     PreviewTheme { InventoryEmpty() }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun InventoryNoMatchesPreview() {
+    PreviewTheme { InventoryNoMatches(onClearFilters = {}) }
 }

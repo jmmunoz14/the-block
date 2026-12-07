@@ -13,6 +13,14 @@ class FormattersTest {
     }
 
     @Test
+    fun `round thousands get a compact label and other amounts the full one`() {
+        assertEquals("$10k", formatCadCompact(10_000))
+        assertEquals("$35k", formatCadCompact(35_000))
+        assertEquals("$9,999", formatCadCompact(9_999))
+        assertEquals("$0", formatCadCompact(0))
+    }
+
+    @Test
     fun `odometer is formatted with grouping and km`() {
         assertEquals("123,456 km", formatKm(123_456))
         assertEquals("0 km", formatKm(0))
