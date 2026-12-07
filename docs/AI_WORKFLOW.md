@@ -65,4 +65,8 @@ How this project was built with AI assistance: one short entry per slice. Decisi
 - **My corrections:**
 - **Validation (1a):**
   - `assembleDebug` and `testDebugUnitTest` pass. 31 new tests: `BidValidatorTest` (17, including D-0042), `AuctionTest` (6), `AuctionScheduleNormalizerTest` (6, including Dec → Jan and DST), `TestClockTest` (2).
+- **Validation (1b):**
+  - `assembleDebug` and `testDebugUnitTest` pass. 44 new tests: `AuctionLotMapperTest` (11, including the full dataset read from test resources), `FakeAuctionApiTest` (17, including the concurrency cases and a 50-call stress test on real threads), `DefaultAuctionRepositoryTest` (16, including stale versions and expiry with no per-second emissions).
+  - The first run had 8 repository test failures: the repository's `stateIn` ran on a standard test dispatcher, so state hadn't reached `lots.value` when the assertions ran. Fixed by giving the repository an unconfined scope in tests (no change to production code).
+  - New decisions: [D14](DECISIONS.md#d14-the-fake-server-owns-end-times), [D15](DECISIONS.md#d15-simulated-network-500-ms-latency-no-random-failures), [D16](DECISIONS.md#d16-placeholder-images-are-requested-as-png).
 - **Commits:**

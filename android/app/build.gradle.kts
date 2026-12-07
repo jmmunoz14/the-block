@@ -42,6 +42,10 @@ android {
             // The challenge dataset stays at the repo root as the single source of truth, never copied.
             assets.directories.add(rootProject.file("../data").path)
         }
+        getByName("test") {
+            // Unit tests read the same dataset through the classloader.
+            resources.directories.add(rootProject.file("../data").path)
+        }
     }
 }
 

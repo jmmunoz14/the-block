@@ -25,6 +25,9 @@ data class Auction(
             currentBid != null && currentBid >= reservePrice -> ReserveStatus.Met
             else -> ReserveStatus.NotMet
         }
+
+    /** Checks the clock as well as [status], which may not have caught up with [endsAt] yet. */
+    fun isOpenAt(now: Instant): Boolean = status == AuctionStatus.Open && now.isBefore(endsAt)
 }
 
 enum class AuctionStatus {

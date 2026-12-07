@@ -64,3 +64,18 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** the dataset only has `clean`, `rebuilt` and `salvage`, but a real feed could send other values.
 - **Decision:** `TitleStatus.Unknown` instead of failing the whole load. The UI shows it as "Title status unverified."
 - **Consequence:** one unexpected value can't break the inventory, and the buyer still sees that the title wasn't confirmed.
+
+## D14. The fake server owns end times
+- **Context:** the dataset has no end times, and something has to turn `auction_start` into `endsAt` (D3).
+- **Decision:** `FakeAuctionApi` normalizes once, on first access, and returns `ends_at` on every lot, the way a real backend would. It needs `endsAt` anyway to reject late bids and purchases.
+- **Consequence:** a Retrofit implementation replaces the fake without changes above the repository. The repository only derives Open/Expired from `endsAt` and the clock.
+
+## D15. Simulated network: 500 ms latency, no random failures
+- **Context:** random failures look realistic, but they make a demo unreliable.
+- **Decision:** `FakeAuctionApi` waits 500 ms per request and has `failureRate = 0.0` in the app. Tests raise the rate to 1.0 to cover the error paths (load failure + retry, failed bid, failed purchase).
+- **Consequence:** the app feels fluent and demos are reproducible. Every error path is still covered by tests.
+
+## D16. Placeholder images are requested as PNG
+- **Context:** placehold.co serves SVG unless the URL names a format, and Coil needs an extra dependency (`coil-svg`) to decode SVG.
+- **Decision:** the mapper adds a `/png` segment to placehold.co URLs that name no format (keeping the query). Other URLs pass through unchanged. It uses `java.net.URI`, because `android.net.Uri` is a stub in JVM tests.
+- **Consequence:** no new dependency, and real photo URLs from a future backend are unaffected.
