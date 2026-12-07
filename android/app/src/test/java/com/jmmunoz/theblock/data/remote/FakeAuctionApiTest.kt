@@ -9,14 +9,17 @@ import com.jmmunoz.theblock.testing.NOW
 import com.jmmunoz.theblock.testing.TestClock
 import com.jmmunoz.theblock.testing.seedJson
 import com.jmmunoz.theblock.testing.vehicleDto
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +27,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,6 +50,54 @@ class FakeAuctionApiTest {
 
     private suspend fun FakeAuctionApi.lot(id: String): AuctionLotDto =
         getLots().getOrThrow().single { it.vehicle.id == id }
+
+    private fun TestScope.apiReading(readSeedJson: suspend () -> String): FakeAuctionApi {
+        val clock = TestClock(testScheduler)
+        return FakeAuctionApi(
+            readSeedJson = readSeedJson,
+            clock = clock,
+            validator = BidValidator(clock),
+            defaultDispatcher = StandardTestDispatcher(testScheduler),
+        )
+    }
+
+    @Test
+    fun `getLots reports an unreadable seed asset as a failure instead of throwing`() = runTest {
+        val result = apiReading { throw FileNotFoundException("vehicles.json") }.getLots()
+
+        assertTrue(result.exceptionOrNull() is FileNotFoundException)
+    }
+
+    @Test
+    fun `getLots reports a seed that fails to decode as a failure instead of throwing`() = runTest {
+        val result = apiReading { "not json" }.getLots()
+
+        assertTrue(result.exceptionOrNull() is SerializationException)
+    }
+
+    @Test
+    fun `getLots seeds on the next call after a failed read`() = runTest {
+        var reads = 0
+        val api = apiReading {
+            reads++
+            if (reads == 1) throw IOException("asset busy") else seedJson(withBids, withoutBuyNow)
+        }
+
+        assertTrue(api.getLots().isFailure)
+        assertEquals(listOf("a", "b"), api.getLots().getOrThrow().map { it.vehicle.id })
+    }
+
+    @Test
+    fun `cancelling getLots while seeding cancels instead of returning a failure`() = runTest {
+        val api = apiReading { awaitCancellation() }
+
+        val call = async { api.getLots() }
+        advanceTimeBy(1.minutes)
+        call.cancel()
+
+        assertTrue(call.isCancelled)
+        assertTrue(runCatching { call.await() }.exceptionOrNull() is CancellationException)
+    }
 
     @Test
     fun `getLots returns every lot with normalized end times at version 0 after the latency`() = runTest {

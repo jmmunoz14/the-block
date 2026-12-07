@@ -14,6 +14,7 @@ import com.jmmunoz.theblock.testing.TestClock
 import com.jmmunoz.theblock.testing.lotDto
 import com.jmmunoz.theblock.testing.seedJson
 import com.jmmunoz.theblock.testing.vehicleDto
+import java.io.IOException
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -94,6 +95,26 @@ class DefaultAuctionRepositoryTest {
         assertTrue(repository.lots.value is LotsState.Error)
 
         api.failureRate = 0.0
+        repository.loadLots()
+        assertEquals(2, repository.loadedLots().size)
+    }
+
+    @Test
+    fun `an unreadable seed asset shows Error, and retry loads the lots once it reads`() = runTest {
+        var assetReadable = false
+        val clock = TestClock(testScheduler)
+        val api = FakeAuctionApi(
+            readSeedJson = { if (assetReadable) seedJson(lotA, lotB) else throw IOException("vehicles.json missing") },
+            clock = clock,
+            validator = BidValidator(clock),
+            defaultDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val repository = loadedRepository(api)
+
+        repository.loadLots()
+        assertTrue(repository.lots.value is LotsState.Error)
+
+        assetReadable = true
         repository.loadLots()
         assertEquals(2, repository.loadedLots().size)
     }

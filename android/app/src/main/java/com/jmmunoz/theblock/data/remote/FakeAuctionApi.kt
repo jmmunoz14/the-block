@@ -13,11 +13,13 @@ import java.time.LocalDateTime
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 
 /**
  * An in-memory auction "server" seeded from the challenge dataset. It owns end times
@@ -44,7 +46,18 @@ class FakeAuctionApi(
 
     override suspend fun getLots(): Result<List<AuctionLotDto>> {
         simulateNetwork()?.let { return Result.failure(it) }
-        return transaction { lots -> Result.success(lots.values.toList()) }
+        return try {
+            transaction { lots -> Result.success(lots.values.toList()) }
+        } catch (e: CancellationException) {
+            // Never turn cancellation into a result: the caller is gone and the coroutine must stop.
+            throw e
+        } catch (e: IOException) {
+            // A missing or unreadable seed asset is this fake server failing: report it like a network error, so
+            // the app shows Retry instead of crashing. Nothing was seeded, so the next call tries again.
+            Result.failure(e)
+        } catch (e: SerializationException) {
+            Result.failure(e)
+        }
     }
 
     override suspend fun placeBid(lotId: String, amount: Long): Result<AuctionLotDto> {
