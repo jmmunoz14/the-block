@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.jmmunoz.theblock.VehicleDetailDestination
+import com.jmmunoz.theblock.core.format.DollarInput
+import com.jmmunoz.theblock.core.format.dollarsOrNull
+import com.jmmunoz.theblock.core.format.parseWholeDollars
 import com.jmmunoz.theblock.data.repository.AuctionRepository
 import com.jmmunoz.theblock.data.repository.BidResult
 import com.jmmunoz.theblock.data.repository.LotsState
@@ -68,7 +71,8 @@ class VehicleDetailViewModel internal constructor(
             VehicleDetailAction.Retry -> load()
             VehicleDetailAction.OpenBidSheet -> openBidSheet()
             VehicleDetailAction.DismissBidSheet -> updateSheet { if (it.isSubmitting) it else null }
-            is VehicleDetailAction.BidAmountChanged -> setAmount(action.text.filter(Char::isDigit).take(MAX_AMOUNT_DIGITS))
+            // Kept exactly as typed: invalid input is flagged in the sheet, never rewritten into another amount.
+            is VehicleDetailAction.BidAmountChanged -> setAmount(action.text)
             is VehicleDetailAction.QuickAmountSelected -> setAmount(action.amount.toString())
             VehicleDetailAction.SubmitBid -> submitBid()
             VehicleDetailAction.OpenBuyNow -> openBuyNow()
@@ -100,7 +104,7 @@ class VehicleDetailViewModel internal constructor(
         val auction = currentLot()?.auction ?: return
         val sheet = bidding.value.sheet ?: return
         if (sheet.isSubmitting) return
-        val amount = sheet.amountText.toLongOrNull() ?: return
+        val amount = parseWholeDollars(sheet.amountText).dollarsOrNull ?: return
         when (val validation = validator.validate(auction, amount)) {
             BidValidation.Valid -> placeBid(amount)
             is BidValidation.MeetsBuyNow -> showBuyNow(validation.price, fromBidSheet = true)
@@ -228,11 +232,13 @@ class VehicleDetailViewModel internal constructor(
         ),
         bidSheet = bidding.sheet?.let { draft ->
             val minimum = auction.minimumNextBid
+            val input = parseWholeDollars(draft.amountText)
             BidSheetUiState(
                 amountText = draft.amountText,
                 minimumBid = minimum,
                 quickAmounts = if (auction.outcome == null) BidRules.quickBidAmounts(minimum, auction.buyNowPrice) else emptyList(),
-                validation = draft.amountText.toLongOrNull()?.let { validator.validate(auction, it) },
+                validation = input.dollarsOrNull?.let { validator.validate(auction, it) },
+                isInvalidAmount = input == DollarInput.Invalid,
                 submitError = draft.submitError,
                 isSubmitting = draft.isSubmitting,
             )
@@ -259,4 +265,3 @@ private data class BuyNowDraft(
 )
 
 /** Whole dollars; seven digits is far above any lot and always fits in a Long. */
-private const val MAX_AMOUNT_DIGITS = 7

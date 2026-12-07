@@ -32,6 +32,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jmmunoz.theblock.R
+import com.jmmunoz.theblock.core.format.DollarInput
+import com.jmmunoz.theblock.core.format.dollarsOrNull
+import com.jmmunoz.theblock.core.format.parseWholeDollars
 import com.jmmunoz.theblock.core.ui.PreviewTheme
 import com.jmmunoz.theblock.feature.inventory.PricePreset
 import com.jmmunoz.theblock.feature.inventory.PriceRangeValidation
@@ -75,9 +78,14 @@ internal fun PriceRangeContent(
 ) {
     var minText by rememberSaveable { mutableStateOf(initialMin?.toString().orEmpty()) }
     var maxText by rememberSaveable { mutableStateOf(initialMax?.toString().orEmpty()) }
-    val min = minText.toLongOrNull()
-    val max = maxText.toLongOrNull()
-    val isValid = validatePriceRange(min, max) == PriceRangeValidation.Valid
+    val minInput = parseWholeDollars(minText)
+    val maxInput = parseWholeDollars(maxText)
+    val min = minInput.dollarsOrNull
+    val max = maxInput.dollarsOrNull
+    val minInvalid = minInput == DollarInput.Invalid
+    val maxInvalid = maxInput == DollarInput.Invalid
+    val rangeInvalid = validatePriceRange(min, max) != PriceRangeValidation.Valid
+    val isValid = !minInvalid && !maxInvalid && !rangeInvalid
     val selectedPreset = PricePreset.matching(min, max)
 
     // Scrolls so a landscape phone with the keyboard open can still reach the button (D27).
@@ -106,20 +114,22 @@ internal fun PriceRangeContent(
                 value = minText,
                 onValueChange = { minText = it },
                 label = stringResource(R.string.price_min),
-                isError = !isValid,
+                isError = minInvalid || rangeInvalid,
                 modifier = Modifier.weight(1f),
             )
             PriceField(
                 value = maxText,
                 onValueChange = { maxText = it },
                 label = stringResource(R.string.price_max),
-                isError = !isValid,
+                isError = maxInvalid || rangeInvalid,
                 modifier = Modifier.weight(1f),
             )
         }
         if (!isValid) {
             Text(
-                text = stringResource(R.string.price_min_above_max),
+                text = stringResource(
+                    if (minInvalid || maxInvalid) R.string.amount_error_whole_dollars else R.string.price_min_above_max,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -151,8 +161,8 @@ private fun PriceField(
 ) {
     OutlinedTextField(
         value = value,
-        // Whole dollars only, and few enough digits that the value always fits in a Long.
-        onValueChange = { onValueChange(it.filter(Char::isDigit).take(MAX_PRICE_DIGITS)) },
+        // Kept as typed: parseWholeDollars flags anything that isn't whole dollars instead of rewriting it.
+        onValueChange = onValueChange,
         label = { Text(label) },
         isError = isError,
         singleLine = true,
@@ -160,8 +170,6 @@ private fun PriceField(
         modifier = modifier,
     )
 }
-
-private const val MAX_PRICE_DIGITS = 7
 
 @Preview(showBackground = true)
 @Composable

@@ -178,6 +178,18 @@ class InventoryScreenTest {
     }
 
     @Test
+    fun priceSheetFlagsADecimalBudgetInsteadOfRewritingIt() {
+        val applied = mutableListOf<Pair<Long?, Long?>>()
+        setContent { PriceRangeContent(initialMin = null, initialMax = null, onApply = { min, max -> applied += min to max }) }
+
+        composeRule.onNodeWithText(context.getString(R.string.price_max)).performTextInput("21500.00")
+
+        composeRule.onNodeWithText("21500.00").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.amount_error_whole_dollars)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.price_apply)).assertIsNotEnabled()
+    }
+
+    @Test
     fun priceSheetBlocksApplyWhileMinimumExceedsMaximum() {
         val applied = mutableListOf<Pair<Long?, Long?>>()
         setContent { PriceRangeContent(initialMin = null, initialMax = 20_000, onApply = { min, max -> applied += min to max }) }

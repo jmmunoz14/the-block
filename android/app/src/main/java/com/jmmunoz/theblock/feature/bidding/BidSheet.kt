@@ -141,6 +141,7 @@ private fun bidMessage(state: BidSheetUiState): BidMessage? {
         is BidSubmitError.Rejected -> validationMessage(error.reason)?.let { return it }
         null -> Unit
     }
+    if (state.isInvalidAmount) return BidMessage(stringResource(R.string.amount_error_whole_dollars), isError = true)
     return state.validation?.let { validationMessage(it) }
 }
 
@@ -161,11 +162,13 @@ internal fun previewBidSheet(
     quickAmounts: List<Long> = listOf(21_500, 22_000, 22_500, 24_000),
     submitError: BidSubmitError? = null,
     isSubmitting: Boolean = false,
+    isInvalidAmount: Boolean = false,
 ) = BidSheetUiState(
     amountText = amountText,
     minimumBid = minimumBid,
     quickAmounts = quickAmounts,
     validation = validation,
+    isInvalidAmount = isInvalidAmount,
     submitError = submitError,
     isSubmitting = isSubmitting,
 )
@@ -203,4 +206,10 @@ private fun BidSheetSubmittingPreview() {
 @Composable
 private fun BidSheetNetworkErrorPreview() {
     BidSheetPreview(previewBidSheet(submitError = BidSubmitError.Network))
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BidSheetInvalidAmountPreview() {
+    BidSheetPreview(previewBidSheet(amountText = "21500.00", validation = null, isInvalidAmount = true))
 }

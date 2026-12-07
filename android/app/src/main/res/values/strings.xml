@@ -30,6 +30,7 @@
     <string name="price_min">Minimum</string>
     <string name="price_max">Maximum</string>
     <string name="price_min_above_max">Minimum can\'t exceed maximum</string>
+    <string name="amount_error_whole_dollars">Whole dollars only</string>
     <string name="price_reset">Reset</string>
     <string name="price_apply">Apply</string>
     <string name="vehicle_odometer_location">%1$s · %2$s</string>

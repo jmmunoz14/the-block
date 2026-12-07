@@ -306,17 +306,57 @@ class VehicleDetailViewModelTest {
     }
 
     @Test
-    fun `an amount that isn't a multiple of 500 shows InvalidIncrement, and non-digits are dropped`() = runTest {
+    fun `an amount that isn't a multiple of 500 shows InvalidIncrement`() = runTest {
         val viewModel = subject().viewModel("a")
 
         viewModel.uiState.test {
             awaitContentWhere { true }
             viewModel.onAction(VehicleDetailAction.OpenBidSheet)
-            viewModel.onAction(VehicleDetailAction.BidAmountChanged("$21,750"))
+            viewModel.onAction(VehicleDetailAction.BidAmountChanged("21750"))
 
             val sheet = awaitContentWhere { it.bidSheet?.amountText == "21750" }.bidSheet!!
             assertEquals(BidValidation.InvalidIncrement, sheet.validation)
             assertFalse(sheet.canSubmit)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a pasted decimal amount is kept as typed and flagged, never read as a bid 100 times larger`() = runTest {
+        assertAmountRejectedAsTyped("21500.00")
+    }
+
+    @Test
+    fun `a negative amount is kept as typed and flagged`() = runTest {
+        assertAmountRejectedAsTyped("-500")
+    }
+
+    @Test
+    fun `an amount over seven digits is kept as typed and flagged, not cut short`() = runTest {
+        assertAmountRejectedAsTyped("21500000")
+    }
+
+    /** The text stays exactly as typed, nothing is validated as a bid, and submitting places nothing. */
+    private suspend fun TestScope.assertAmountRejectedAsTyped(text: String) {
+        val subject = subject()
+        val viewModel = subject.viewModel("a")
+
+        viewModel.uiState.test {
+            awaitContentWhere { true }
+            viewModel.onAction(VehicleDetailAction.OpenBidSheet)
+            viewModel.onAction(VehicleDetailAction.BidAmountChanged(text))
+
+            val sheet = awaitContentWhere { it.bidSheet?.amountText == text }.bidSheet!!
+            assertTrue(sheet.isInvalidAmount)
+            assertNull(sheet.validation)
+            assertNull(sheet.amount)
+            assertFalse(sheet.canSubmit)
+
+            viewModel.onAction(VehicleDetailAction.SubmitBid)
+            advanceTimeBy(5.seconds)
+            val lot = (subject.repository.lots.value as LotsState.Loaded).lots.single { it.id == "a" }
+            assertEquals(21_000L, lot.auction.currentBid)
+            assertNull((viewModel.uiState.value as VehicleDetailUiState.Content).buyNowDialog)
             cancelAndIgnoreRemainingEvents()
         }
     }

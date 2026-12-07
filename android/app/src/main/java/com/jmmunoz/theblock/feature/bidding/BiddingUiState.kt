@@ -1,6 +1,8 @@
 package com.jmmunoz.theblock.feature.bidding
 
 import androidx.compose.runtime.Immutable
+import com.jmmunoz.theblock.core.format.dollarsOrNull
+import com.jmmunoz.theblock.core.format.parseWholeDollars
 import com.jmmunoz.theblock.domain.bidding.BidValidation
 
 /** What the bid sheet shows. Validation is recomputed on every change, including expiry. */
@@ -10,13 +12,15 @@ data class BidSheetUiState(
     val minimumBid: Long,
     /** One-tap totals, all below Buy Now (D25). Empty when the minimum already reaches Buy Now. */
     val quickAmounts: List<Long>,
-    /** Null while the field is empty. */
+    /** Null while the field is empty or not whole dollars. */
     val validation: BidValidation?,
+    /** The text isn't plain whole dollars (a decimal, a sign, a separator, too many digits). */
+    val isInvalidAmount: Boolean,
     /** The last submit failed; cleared when the amount changes. */
     val submitError: BidSubmitError?,
     val isSubmitting: Boolean,
 ) {
-    val amount: Long? get() = amountText.toLongOrNull()
+    val amount: Long? get() = parseWholeDollars(amountText).dollarsOrNull
 
     /** A `MeetsBuyNow` amount can be "submitted": it opens the purchase confirmation instead of bidding. */
     val canSubmit: Boolean

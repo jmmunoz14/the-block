@@ -71,6 +71,16 @@ class BidSheetTest {
     }
 
     @Test
+    fun anAmountThatIsNotWholeDollarsShowsAnErrorAndNoAmountOnTheButton() {
+        setContent(previewBidSheet(amountText = "21500.00", validation = null, isInvalidAmount = true))
+
+        composeRule.onNodeWithText("21500.00").assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.amount_error_whole_dollars)).assertIsDisplayed()
+        // The button never shows a transformed amount such as $2,150,000.
+        composeRule.onNode(hasClickAction() and hasText(text(R.string.place_bid))).assertIsNotEnabled()
+    }
+
+    @Test
     fun whileSubmittingTheButtonShowsProgressAndCantBeTapped() {
         var submits = 0
         setContent(previewBidSheet(isSubmitting = true), onSubmit = { submits++ })
