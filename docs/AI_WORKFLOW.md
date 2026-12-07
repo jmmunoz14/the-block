@@ -52,3 +52,17 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - Dynamic color: [D11](DECISIONS.md#d11-dynamic-color-off).
   - `git status --ignored` shows only `.gradle/`, `.idea/`, `build/`, `app/build/` and `local.properties` as ignored.
 - **Commits:**
+
+---
+
+### Slice 1: Domain + data
+- **Prompt:** Read CLAUDE.md and SPEC.md, propose a plan for slice 1 in two parts with a review stop between them: 1a domain (models, `BidValidator`, schedule normalizer, `Clock` + test clock) and 1b data (DTOs, mapper with the PNG image URL rewrite, `AuctionApi` + `FakeAuctionApi`, repository), with files, signatures and test cases mapped to SPEC §5.
+- **Agent proposed:**
+  - Domain split into `Vehicle` (doesn't change during an auction) and `Auction` (live, versioned), so the validator and the fake server only need the auction part. Reserve exposed only as `reserveStatus`.
+  - The normalizer is a pure function that takes `now`, and it runs inside the fake server, which returns `endsAt` the way a real backend would.
+  - Validator check order ([D12](DECISIONS.md#d12-bid-validation-order)); `Clock` as a `fun interface`, with a `TestClock` tied to the coroutine scheduler.
+  - 1b: typed API failures inside `Result`, a versioned merge for every repository write (refreshes too), an expiry ticker that wakes only at the next `endsAt`, and a 50-coroutine stress test on real threads for the `Mutex`.
+- **My corrections:**
+- **Validation (1a):**
+  - `assembleDebug` and `testDebugUnitTest` pass. 31 new tests: `BidValidatorTest` (17, including D-0042), `AuctionTest` (6), `AuctionScheduleNormalizerTest` (6, including Dec → Jan and DST), `TestClockTest` (2).
+- **Commits:**

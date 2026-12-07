@@ -54,3 +54,13 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** on Android 12+, Material You dynamic color replaces the theme's colors with colors from the user's wallpaper.
 - **Decision:** `TheBlockTheme(dynamicColor = false)` by default. Screens use only `MaterialTheme.colorScheme` roles, never hardcoded colors.
 - **Consequence:** the brand palette always applies, and changing it means editing only `core/theme/`.
+
+## D12. Bid validation order
+- **Context:** an amount can break more than one rule at once (for example, too low *and* not a multiple of $500, or at Buy Now *and* not a multiple).
+- **Decision:** `BidValidator` checks in this order: `AuctionEnded` → `TooLow(min)` → `MeetsBuyNow(price)` → `InvalidIncrement` → `Valid`. It reports `AuctionEnded` when the status isn't Open **or** the clock is at or past `endsAt`.
+- **Consequence:** `TooLow` can never hide a purchase, because the minimum is always ≤ Buy Now (D-0042 is the case where they're equal). A buyer who types any amount ≥ Buy Now gets the purchase offer. Checking the clock means a bid is rejected even before the repository's status catches up.
+
+## D13. Unknown title status
+- **Context:** the dataset only has `clean`, `rebuilt` and `salvage`, but a real feed could send other values.
+- **Decision:** `TitleStatus.Unknown` instead of failing the whole load. The UI shows it as "Title status unverified."
+- **Consequence:** one unexpected value can't break the inventory, and the buyer still sees that the title wasn't confirmed.
