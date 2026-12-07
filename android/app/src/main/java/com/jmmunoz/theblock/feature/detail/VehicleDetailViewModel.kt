@@ -176,16 +176,19 @@ class VehicleDetailViewModel internal constructor(
         viewModelScope.launch {
             when (repository.buyNow(vehicleId)) {
                 is PurchaseResult.Success -> bidding.value = BiddingState()
-                PurchaseResult.NotAvailable -> {
-                    bidding.update { it.copy(buyNow = null) }
-                    _events.send(VehicleDetailEvent.PurchaseNotAvailable)
-                }
-                PurchaseResult.NetworkError -> {
-                    bidding.update { it.copy(buyNow = null) }
-                    _events.send(VehicleDetailEvent.PurchaseNetworkError)
-                }
+                PurchaseResult.NotAvailable -> failPurchase(VehicleDetailEvent.PurchaseNotAvailable)
+                PurchaseResult.NetworkError -> failPurchase(VehicleDetailEvent.PurchaseNetworkError)
             }
         }
+    }
+
+    /**
+     * Closes the dialog and also a bid sheet the purchase started from: the error is a snackbar on the
+     * screen, and a sheet left open would cover it.
+     */
+    private suspend fun failPurchase(event: VehicleDetailEvent) {
+        bidding.value = BiddingState()
+        _events.send(event)
     }
 
     /** Applies [transform] to an open sheet; returning null closes it. */

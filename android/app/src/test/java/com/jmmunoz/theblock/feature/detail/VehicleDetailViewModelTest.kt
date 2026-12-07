@@ -553,6 +553,30 @@ class VehicleDetailViewModelTest {
     }
 
     @Test
+    fun `a Buy Now started from the bid sheet that fails closes the sheet too, so the error isn't hidden`() = runTest {
+        val viewModel = subject().viewModel("d")
+        val events = collectEvents(viewModel)
+
+        viewModel.uiState.test {
+            awaitContentWhere { true }
+            // D-0042: the pre-filled minimum is already the Buy Now price, so submitting offers the purchase.
+            viewModel.onAction(VehicleDetailAction.OpenBidSheet)
+            awaitContentWhere { it.bidSheet != null }
+            viewModel.onAction(VehicleDetailAction.SubmitBid)
+            assertTrue(awaitContentWhere { it.buyNowDialog != null }.buyNowDialog!!.fromBidSheet)
+
+            // The buyer hesitates past the end time, then confirms.
+            awaitContentWhere { it.auction.outcome != null }
+            viewModel.onAction(VehicleDetailAction.ConfirmBuyNow)
+
+            val after = awaitContentWhere { it.buyNowDialog == null }
+            assertNull(after.bidSheet)
+            assertEquals(listOf(VehicleDetailEvent.PurchaseNotAvailable), events)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `Buy Now is not offered for a lot without a Buy Now price`() = runTest {
         val viewModel = subject().viewModel("b")
 
