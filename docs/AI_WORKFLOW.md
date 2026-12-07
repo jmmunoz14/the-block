@@ -153,3 +153,23 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - Removed `observeLot`; its 2 repository tests now read `lots` ([D22](DECISIONS.md#d22-the-detail-screen-loads-the-lots-only-if-nobody-has-yet)). Wording decision: [D23](DECISIONS.md#d23-sold-means-buy-now-only).
   - Pending manual checks: a lot expiring with the screen open, rotation (gallery page and scroll), phone landscape (the 4:3 gallery is tall there, noted for slice 6), and D-0042.
 - **Commits:**
+
+---
+
+### Slice 5: Bidding + Buy Now
+- **Prompt:** Read CLAUDE.md and SPEC.md. Propose a plan for slice 5: Bidding + Buy Now (US-4, US-5), including the ViewModel and Compose UI tests.
+- **Agent proposed:**
+  - The bid draft (amount, in flight, last error) and the Buy Now dialog state live in `VehicleDetailViewModel` and are `combine`d with `repository.lots`. `BidValidator` re-runs on every emission, so an open sheet turns into "ended" when the lot expires ([D24](DECISIONS.md#d24-the-bid-draft-lives-in-the-viewmodel-errors-show-where-the-buyer-is-looking)).
+  - A `MeetsBuyNow` amount changes the submit button to "Buy now $X" and opens the confirmation with [Buy now] / [Edit bid]. It's never placed as a bid.
+  - Bid errors show inline in the sheet; Buy Now results come as one-off events (snackbars). Double taps are guarded by an atomic in-flight flag.
+  - Stateless `BidSheet` / `BuyNowDialog` in `feature/bidding`, rendered from state by the detail screen.
+  - Asked two questions: what the quick chips add to, and how to cover the "disabled after the auction ends (FakeClock)" UI test when the repository's expiry ticker runs in real time on a device.
+- **My corrections:**
+- **Validation:**
+  - `assembleDebug`, `testDebugUnitTest` (160 tests, 18 new: `VehicleDetailViewModelTest` +15 covering pre-fill, quick amounts, TooLow, InvalidIncrement, MeetsBuyNow → dialog → Edit bid, D-0042, the submit flow with its event, double submit, network failure, expiry with the sheet open, Buy Now success, Buy Now after expiry → not available, and a Buy Now network failure; `BidRulesTest` 3) and `lintDebug` (no warnings in changed files) pass.
+  - `connectedDebugAndroidTest`: 37/37, 15 new: `BidSheetTest` 8, `BuyNowDialogTest` 3, `VehicleDetailScreenTest` +3, and `VehicleDetailBiddingFlowTest` 1 (real ViewModel + repository + fake server on the dataset: bid → panel shows $34,500 and 10 bids, plus the snackbar).
+  - First unit run: 2 failures. With unconfined test dispatchers, the sheet closed one emission before the repository's update arrived. The final state was correct, so the tests now wait for the settled state (noted in D24).
+  - SPEC updated: US-4 quick amounts ([D25](DECISIONS.md#d25-quick-bid-amounts-are-totals-below-buy-now)), and §5's Compose UI line now describes how expiry is covered.
+  - Pending manual checks: bid and see the list update; D-0042 → purchase offer; Buy Now → bought, and the lot is gone from the list; keep the sheet open on the first lot until it expires (~10 min); rotate with the sheet open.
+- **Commits:**
+

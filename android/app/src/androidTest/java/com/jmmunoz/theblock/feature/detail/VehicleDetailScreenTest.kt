@@ -23,6 +23,8 @@ import com.jmmunoz.theblock.core.ui.LocalClock
 import com.jmmunoz.theblock.core.ui.PreviewNow
 import com.jmmunoz.theblock.domain.model.AuctionOutcome
 import com.jmmunoz.theblock.domain.model.ReserveStatus
+import com.jmmunoz.theblock.feature.bidding.BuyNowDialogUiState
+import com.jmmunoz.theblock.feature.bidding.previewBidSheet
 import com.jmmunoz.theblock.feature.detail.components.previewPanel
 import com.jmmunoz.theblock.feature.detail.components.previewVehicle
 import java.time.Duration
@@ -46,7 +48,7 @@ class VehicleDetailScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalClock provides Clock { PreviewNow }) {
                 TheBlockTheme {
-                    VehicleDetailScreen(state = state, onAction = onAction, onBidClick = {}, onBuyNowClick = {}, onBack = onBack)
+                    VehicleDetailScreen(state = state, onAction = onAction, onBack = onBack)
                 }
             }
         }
@@ -163,5 +165,36 @@ class VehicleDetailScreenTest {
         composeRule.onNodeWithText(text(R.string.navigate_back)).performClick()
 
         assertEquals(1, backClicks)
+    }
+
+    @Test
+    fun panelButtonsOpenTheBidSheetAndTheBuyNowConfirmation() {
+        val actions = mutableListOf<VehicleDetailAction>()
+        setContent(content(), onAction = { actions += it })
+
+        composeRule.onNodeWithText(text(R.string.place_bid)).performClick()
+        composeRule.onNodeWithText(text(R.string.buy_now_for, "$30,000")).performClick()
+
+        assertEquals(listOf(VehicleDetailAction.OpenBidSheet, VehicleDetailAction.OpenBuyNow), actions)
+    }
+
+    @Test
+    fun bidSheetIsShownFromState() {
+        setContent(content().copy(bidSheet = previewBidSheet()))
+
+        composeRule.onNodeWithText(text(R.string.bid_sheet_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.bid_place_amount, "$21,500")).assertIsEnabled()
+    }
+
+    @Test
+    fun buyNowConfirmationIsShownFromStateAndConfirmSendsTheAction() {
+        val actions = mutableListOf<VehicleDetailAction>()
+        val dialog = BuyNowDialogUiState(price = 30_000, fromBidSheet = false, isPurchasing = false)
+        setContent(content().copy(buyNowDialog = dialog), onAction = { actions += it })
+
+        composeRule.onNodeWithText(text(R.string.buy_now_dialog_title, "$30,000")).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.buy_now_confirm)).performClick()
+
+        assertEquals(listOf(VehicleDetailAction.ConfirmBuyNow), actions)
     }
 }

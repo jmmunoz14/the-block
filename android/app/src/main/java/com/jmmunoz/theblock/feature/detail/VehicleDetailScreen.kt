@@ -13,19 +13,30 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.jmmunoz.theblock.R
+import com.jmmunoz.theblock.core.format.formatCad
 import com.jmmunoz.theblock.core.ui.PreviewTheme
 import com.jmmunoz.theblock.domain.model.AuctionOutcome
 import com.jmmunoz.theblock.domain.model.TitleStatus
+import com.jmmunoz.theblock.feature.bidding.BidSheet
+import com.jmmunoz.theblock.feature.bidding.BuyNowDialog
 import com.jmmunoz.theblock.feature.detail.components.AuctionPanel
 import com.jmmunoz.theblock.feature.detail.components.ConditionSection
 import com.jmmunoz.theblock.feature.detail.components.DamageSection
@@ -45,13 +56,26 @@ fun VehicleDetailRoute(
     viewModel: VehicleDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                val message = when (event) {
+                    is VehicleDetailEvent.BidPlaced -> resources.getString(R.string.bid_placed, formatCad(event.amount))
+                    VehicleDetailEvent.PurchaseNotAvailable -> resources.getString(R.string.purchase_not_available)
+                    VehicleDetailEvent.PurchaseNetworkError -> resources.getString(R.string.purchase_network_error)
+                }
+                snackbarHostState.showSnackbar(message)
+            }
+        }
+    }
     VehicleDetailScreen(
         state = state,
         onAction = viewModel::onAction,
-        // The bidding flow is slice 5; the buttons already follow their final enabled/visible rules.
-        onBidClick = {},
-        onBuyNowClick = {},
         onBack = onBack,
+        snackbarHostState = snackbarHostState,
     )
 }
 
@@ -64,13 +88,13 @@ fun VehicleDetailRoute(
 fun VehicleDetailScreen(
     state: VehicleDetailUiState,
     onAction: (VehicleDetailAction) -> Unit,
-    onBidClick: () -> Unit,
-    onBuyNowClick: () -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.vehicle_detail_title)) },
@@ -88,7 +112,11 @@ fun VehicleDetailScreen(
         },
         bottomBar = {
             if (state is VehicleDetailUiState.Content) {
-                AuctionPanel(auction = state.auction, onBidClick = onBidClick, onBuyNowClick = onBuyNowClick)
+                AuctionPanel(
+                    auction = state.auction,
+                    onBidClick = { onAction(VehicleDetailAction.OpenBidSheet) },
+                    onBuyNowClick = { onAction(VehicleDetailAction.OpenBuyNow) },
+                )
             }
         },
     ) { innerPadding ->
@@ -104,6 +132,30 @@ fun VehicleDetailScreen(
                 DetailContent(vehicle = state.vehicle, modifier = contentModifier)
             }
         }
+    }
+    if (state is VehicleDetailUiState.Content) {
+        BiddingOverlays(state, onAction)
+    }
+}
+
+/** The bid sheet and the Buy Now confirmation, shown from state so they survive rotation. */
+@Composable
+private fun BiddingOverlays(state: VehicleDetailUiState.Content, onAction: (VehicleDetailAction) -> Unit) {
+    state.bidSheet?.let { sheet ->
+        BidSheet(
+            state = sheet,
+            onAmountChange = { onAction(VehicleDetailAction.BidAmountChanged(it)) },
+            onQuickAmount = { onAction(VehicleDetailAction.QuickAmountSelected(it)) },
+            onSubmit = { onAction(VehicleDetailAction.SubmitBid) },
+            onDismiss = { onAction(VehicleDetailAction.DismissBidSheet) },
+        )
+    }
+    state.buyNowDialog?.let { dialog ->
+        BuyNowDialog(
+            state = dialog,
+            onConfirm = { onAction(VehicleDetailAction.ConfirmBuyNow) },
+            onDismiss = { onAction(VehicleDetailAction.DismissBuyNow) },
+        )
     }
 }
 
@@ -127,7 +179,7 @@ private fun DetailContent(vehicle: VehicleDetailUiModel, modifier: Modifier = Mo
 @Composable
 private fun DetailPreview(state: VehicleDetailUiState) {
     PreviewTheme {
-        VehicleDetailScreen(state = state, onAction = {}, onBidClick = {}, onBuyNowClick = {}, onBack = {})
+        VehicleDetailScreen(state = state, onAction = {}, onBack = {})
     }
 }
 

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import com.jmmunoz.theblock.domain.model.AuctionOutcome
 import com.jmmunoz.theblock.domain.model.ReserveStatus
 import com.jmmunoz.theblock.domain.model.TitleStatus
+import com.jmmunoz.theblock.feature.bidding.BidSheetUiState
+import com.jmmunoz.theblock.feature.bidding.BuyNowDialogUiState
 import java.time.Instant
 
 sealed interface VehicleDetailUiState {
@@ -19,6 +21,10 @@ sealed interface VehicleDetailUiState {
     data class Content(
         val vehicle: VehicleDetailUiModel,
         val auction: AuctionPanelUiModel,
+        /** Null when the bid sheet is closed. */
+        val bidSheet: BidSheetUiState? = null,
+        /** Null when the Buy Now confirmation is closed. */
+        val buyNowDialog: BuyNowDialogUiState? = null,
     ) : VehicleDetailUiState
 }
 

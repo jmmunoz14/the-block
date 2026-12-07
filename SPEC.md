@@ -83,7 +83,7 @@ Each ✓ line should map to at least one test.
 
 ### US-4 Place a bid (Must)
 *As a buyer, I can place a bid so that I can compete for a vehicle.*
-- ✓ The bid entry pre-fills the minimum next bid and offers quick options (+$500, +$1,000, +$2,500).
+- ✓ The bid entry pre-fills the minimum next bid and offers quick amounts as absolute totals: the minimum, minimum + $500, + $1,000 and + $2,500 (e.g. `$21,000 · $21,500 · $22,000 · $23,500`). Tapping one sets the field (not cumulative). Amounts at or above Buy Now are hidden, so D-0042 shows none.
 - ✓ An amount below the minimum or not a multiple of $500 shows an inline error. The submit button is disabled.
 - ✓ An amount ≥ Buy Now triggers the Buy Now confirmation (see the Buy Now assumption).
 - ✓ While a bid is in flight, the button shows progress and can't be tapped twice.
@@ -164,4 +164,4 @@ Each slice ends with: green build + tests → Juan reviews the diff → commit �
 - Repository: a stale response (lower `version`) never overwrites newer state.
 - Repository: a placed bid is visible to every collector; a failed bid changes nothing; Buy Now → status `Sold`, and the lot is still observable by id.
 - ViewModel (Turbine + fakes): bid flow states (idle → submitting → success / error); filters combine correctly; after Buy Now, the inventory no longer contains the lot; an expired lot stays, flagged Expired.
-- Compose UI: the bid button is disabled after the auction ends (FakeClock); the displayed price updates after a bid.
+- Compose UI: the bid button is disabled after the auction ends; the displayed price updates after a bid. Expiry is driven by the clock in the ViewModel tests (virtual time), and the UI tests check that an ended state disables bidding, because the repository's expiry ticker runs in real time on a device.

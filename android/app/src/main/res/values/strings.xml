@@ -79,4 +79,24 @@
     <string name="outcome_no_bids">Ended with no bids</string>
     <string name="outcome_bought">You bought this vehicle</string>
     <string name="outcome_bought_price">Buy Now price %1$s</string>
+    <string name="bid_sheet_title">Place a bid</string>
+    <string name="bid_minimum_hint">Minimum bid %1$s · $500 steps</string>
+    <string name="bid_amount_label">Your bid (CAD)</string>
+    <string name="bid_quick_amounts">Quick amounts</string>
+    <string name="bid_place_amount">Place bid %1$s</string>
+    <string name="bid_submitting">Placing bid</string>
+    <string name="bid_error_too_low">The minimum bid is %1$s.</string>
+    <string name="bid_error_increment">Bids go up in $500 steps.</string>
+    <string name="bid_error_ended">This auction has ended.</string>
+    <string name="bid_error_network">Couldn\'t place your bid. Check your connection and try again.</string>
+    <string name="bid_meets_buy_now">Your bid reaches the Buy Now price. Buy it now for %1$s instead.</string>
+    <string name="bid_placed">Bid of %1$s placed</string>
+    <string name="buy_now_dialog_title">Buy now for %1$s?</string>
+    <string name="buy_now_dialog_text">You\'ll buy this vehicle right away and the auction ends.</string>
+    <string name="buy_now_confirm">Buy now</string>
+    <string name="buy_now_cancel">Cancel</string>
+    <string name="buy_now_edit_bid">Edit bid</string>
+    <string name="buy_now_purchasing">Completing purchase</string>
+    <string name="purchase_not_available">This vehicle is no longer available.</string>
+    <string name="purchase_network_error">Couldn\'t complete the purchase. Check your connection and try again.</string>
 </resources>

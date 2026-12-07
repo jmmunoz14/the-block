@@ -116,3 +116,14 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** an expired auction whose highest bid wins is also a sale in the real world, but in this app Sold is the status for a Buy Now purchase, and the lot gets delisted.
 - **Decision:** the detail panel shows an expired winning lot as "Ended · Winning bid $X" and never uses "Sold" for it. Outcomes come from `Auction.outcome` (`BoughtWithBuyNow`, `WonByHighestBid`, `ReserveNotMet`, `NoBids`), a pure domain rule. Because there's a single local buyer, a Sold lot is shown as "You bought this vehicle".
 - **Consequence:** one word, one meaning across the list, detail, and (in slice 5) the confirmations. A UI test checks that "Sold" doesn't appear for a winning expired lot.
+
+## D24. The bid draft lives in the ViewModel; errors show where the buyer is looking
+- **Context:** the bid sheet has input (amount, in flight, last error) that isn't auction state, and results can arrive while a modal sheet or dialog is open.
+- **Decision:** `VehicleDetailViewModel` keeps the draft in a private `MutableStateFlow` and `combine`s it with `repository.lots`, re-running `BidValidator` on every emission. The draft isn't in `SavedStateHandle`: it's short-lived input, and the ViewModel already survives rotation. Bid failures show inline in the sheet (a snackbar would sit under the scrim); Buy Now failures close the dialog and show a snackbar. Submit and confirm flip to in-flight in one `update { }`, so a double tap sends one request. Buy Now confirm doesn't pre-check expiry: the server decides.
+- **Consequence:** an open sheet switches to "This auction has ended" when the repository expires the lot, with no extra timer. After process death the sheet is closed, which is fine for a bid that was never sent. The sheet can close one frame before the new price arrives from the repository; both come from the same request, so the screen settles immediately.
+
+## D25. Quick bid amounts are totals below Buy Now
+- **Context:** "+$500" chips are ambiguous (added to what?), and a chip at or above Buy Now would be a purchase, not a bid (D6).
+- **Decision:** the chips are absolute amounts, `minimum + {0, 500, 1,000, 2,500}`, labeled with the total. Tapping sets the field. Amounts ≥ Buy Now are dropped (`BidRules.quickBidAmounts`, unit-tested), so D-0042 shows no chips and its pre-filled amount is the purchase offer.
+- **Consequence:** tapping is predictable and idempotent, and a chip never leads to a surprise purchase dialog. When the typed amount reaches Buy Now, the submit button reads "Buy now $X" and opens the confirmation.
+
