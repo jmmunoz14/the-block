@@ -43,7 +43,8 @@ fun AuctionPanel(
     onBuyNowClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 8.dp) {
+    // Shadow only: tonal elevation would tint the panel blue through surfaceTint (the primary color).
+    Surface(modifier = modifier.fillMaxWidth(), shadowElevation = 8.dp) {
         Column(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)

@@ -10,10 +10,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jmmunoz.theblock.R
+import com.jmmunoz.theblock.core.theme.auctionColors
 import com.jmmunoz.theblock.domain.model.ReserveStatus
 import com.jmmunoz.theblock.domain.model.TitleStatus
 
-/** A small label for a lot's status. Colors are theme roles only (D11). */
+/** A small label for a lot's status. Colors come from the theme only (D26). */
 @Composable
 fun StatusBadge(
     text: String,
@@ -39,8 +40,8 @@ fun StatusBadge(
 fun ExpiredBadge(modifier: Modifier = Modifier) {
     StatusBadge(
         text = stringResource(R.string.status_expired),
-        containerColor = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = MaterialTheme.auctionColors.expired,
+        contentColor = MaterialTheme.auctionColors.onStatus,
         modifier = modifier,
     )
 }
@@ -55,14 +56,14 @@ fun ReserveBadge(status: ReserveStatus, modifier: Modifier = Modifier) {
         )
         ReserveStatus.NotMet -> Triple(
             R.string.reserve_not_met,
-            // Not surfaceVariant: that's the card's own color, so the badge would disappear into it.
-            MaterialTheme.colorScheme.surface,
+            // Neutral on purpose: it's the usual state (136 of 140 reserves), so it shouldn't shout.
+            MaterialTheme.colorScheme.surfaceContainerHigh,
             MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ReserveStatus.Met -> Triple(
             R.string.reserve_met,
-            MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.onPrimaryContainer,
+            MaterialTheme.auctionColors.success,
+            MaterialTheme.auctionColors.onStatus,
         )
     }
     StatusBadge(stringResource(text), container, content, modifier)
@@ -79,8 +80,8 @@ fun TitleStatusBadge(status: TitleStatus, modifier: Modifier = Modifier) {
     }
     StatusBadge(
         text = stringResource(text),
-        containerColor = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        containerColor = MaterialTheme.auctionColors.warning,
+        contentColor = MaterialTheme.auctionColors.onStatus,
         modifier = modifier,
     )
 }

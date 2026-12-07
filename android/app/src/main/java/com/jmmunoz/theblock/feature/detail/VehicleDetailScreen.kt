@@ -2,8 +2,14 @@ package com.jmmunoz.theblock.feature.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +39,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.jmmunoz.theblock.R
 import com.jmmunoz.theblock.core.format.formatCad
 import com.jmmunoz.theblock.core.ui.PreviewTheme
+import com.jmmunoz.theblock.core.ui.isCompactHeight
 import com.jmmunoz.theblock.domain.model.AuctionOutcome
 import com.jmmunoz.theblock.domain.model.TitleStatus
 import com.jmmunoz.theblock.feature.bidding.BidSheet
@@ -92,6 +99,7 @@ fun VehicleDetailScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val compactHeight = isCompactHeight()
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -111,25 +119,27 @@ fun VehicleDetailScreen(
             )
         },
         bottomBar = {
-            if (state is VehicleDetailUiState.Content) {
-                AuctionPanel(
-                    auction = state.auction,
-                    onBidClick = { onAction(VehicleDetailAction.OpenBidSheet) },
-                    onBuyNowClick = { onAction(VehicleDetailAction.OpenBuyNow) },
-                )
-            }
+            // In landscape the panel moves into the details column instead (D27).
+            if (state is VehicleDetailUiState.Content && !compactHeight) DetailAuctionPanel(state, onAction)
         },
     ) { innerPadding ->
         val contentModifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
+            // Already applied above, so the panel's own navigation-bar padding doesn't add it twice in landscape.
+            .consumeWindowInsets(innerPadding)
         when (state) {
             VehicleDetailUiState.Loading -> DetailLoading(contentModifier)
             VehicleDetailUiState.Error -> DetailError(onRetry = { onAction(VehicleDetailAction.Retry) }, modifier = contentModifier)
             VehicleDetailUiState.NotFound -> DetailNotFound(onBack = onBack, modifier = contentModifier)
             // Keyed on the vehicle, so showing another one starts at its first photo and the top of the page.
             is VehicleDetailUiState.Content -> key(state.vehicle.id) {
-                DetailContent(vehicle = state.vehicle, modifier = contentModifier)
+                DetailContent(
+                    vehicle = state.vehicle,
+                    sideBySide = compactHeight,
+                    auctionPanel = { DetailAuctionPanel(state, onAction) },
+                    modifier = contentModifier,
+                )
             }
         }
     }
@@ -160,19 +170,79 @@ private fun BiddingOverlays(state: VehicleDetailUiState.Content, onAction: (Vehi
 }
 
 @Composable
-private fun DetailContent(vehicle: VehicleDetailUiModel, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
-        PhotoGallery(imageUrls = vehicle.imageUrls, title = vehicle.title)
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            DetailHeader(vehicle)
-            SpecsSection(vehicle)
-            ConditionSection(vehicle)
-            DamageSection(vehicle.damageNotes)
-            DealershipSection(vehicle)
+private fun DetailAuctionPanel(state: VehicleDetailUiState.Content, onAction: (VehicleDetailAction) -> Unit) {
+    AuctionPanel(
+        auction = state.auction,
+        onBidClick = { onAction(VehicleDetailAction.OpenBidSheet) },
+        onBuyNowClick = { onAction(VehicleDetailAction.OpenBuyNow) },
+    )
+}
+
+/**
+ * Portrait: photos on top, then the details, all scrolling. Landscape ([sideBySide]): a 4:3 band
+ * would be taller than the screen, so the photos take the left half at full height and the details
+ * scroll on the right above the [auctionPanel] (D27).
+ */
+@Composable
+private fun DetailContent(
+    vehicle: VehicleDetailUiModel,
+    sideBySide: Boolean,
+    auctionPanel: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Created above the layout switch, so rotating keeps the current photo and scroll position.
+    val pagerState = rememberPagerState(pageCount = { vehicle.imageUrls.size })
+    val scrollState = rememberScrollState()
+    if (sideBySide) {
+        Row(modifier = modifier) {
+            PhotoGallery(
+                imageUrls = vehicle.imageUrls,
+                title = vehicle.title,
+                pagerState = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) {
+                DetailSections(
+                    vehicle = vehicle,
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(scrollState),
+                )
+                auctionPanel()
+            }
         }
+    } else {
+        Column(modifier = modifier.verticalScroll(scrollState)) {
+            PhotoGallery(
+                imageUrls = vehicle.imageUrls,
+                title = vehicle.title,
+                pagerState = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(4f / 3f),
+            )
+            DetailSections(vehicle)
+        }
+    }
+}
+
+@Composable
+private fun DetailSections(vehicle: VehicleDetailUiModel, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        DetailHeader(vehicle)
+        SpecsSection(vehicle)
+        ConditionSection(vehicle)
+        DamageSection(vehicle.damageNotes)
+        DealershipSection(vehicle)
     }
 }
 
@@ -217,3 +287,4 @@ private fun VehicleDetailNotFoundPreview() {
 private fun VehicleDetailLoadingPreview() {
     DetailPreview(VehicleDetailUiState.Loading)
 }
+

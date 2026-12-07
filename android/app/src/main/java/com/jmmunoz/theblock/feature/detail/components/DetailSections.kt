@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.jmmunoz.theblock.R
 import com.jmmunoz.theblock.core.format.formatGrade
 import com.jmmunoz.theblock.core.format.formatKm
+import com.jmmunoz.theblock.core.theme.auctionColors
 import com.jmmunoz.theblock.core.ui.PreviewTheme
 import com.jmmunoz.theblock.domain.model.TitleStatus
 import com.jmmunoz.theblock.feature.detail.VehicleDetailUiModel
@@ -65,8 +66,8 @@ fun TitleStatusBanner(status: TitleStatus, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
-        color = if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+        color = if (isWarning) MaterialTheme.auctionColors.warning else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (isWarning) MaterialTheme.auctionColors.onStatus else MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Text(
             text = stringResource(text),

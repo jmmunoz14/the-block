@@ -173,3 +173,25 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - Pending manual checks: bid and see the list update; D-0042 → purchase offer; Buy Now → bought, and the lot is gone from the list; keep the sheet open on the first lot until it expires (~10 min); rotate with the sheet open.
 - **Commits:**
 
+
+### Slice 6: Polish (branding, landscape, quick wins, README)
+- **Prompt:** Read CLAUDE.md and SPEC.md. Propose a plan for slice 6, trimmed to these items in priority order: the OPENLANE palette (values given) with a contrast check for text on brand colors; landscape fixes for the pinned filter bar and the full-height detail gallery; `animateItem()` and 48 dp targets for the chip ✕; the README following SUBMISSION.md, with the challenge README moved to CHALLENGE.md. Out of scope: two-pane and US-8.
+- **Agent proposed:**
+  - Palette in `core/theme/`, plus neutral roles the given palette left unset (otherwise M3's lavender shows on cards and sheets). Auction colors in one `AuctionColors`, light only, system bars forced to dark icons. White outlined cards, solid status badges, a neutral "Reserve not met" ([D26](DECISIONS.md#d26-openlane-palette-light-only-auction-colors-defined-once)).
+  - It confirmed every pair in the palette passes AA, and pointed out that the old Reserve-met badge put blue on `primaryContainer` (4.18:1).
+  - A no-dependency `isCompactHeight()`. Inventory: one-row filter bar + an app bar that collapses on scroll. Detail: a side-by-side Row, with capping the gallery height as the fallback ([D27](DECISIONS.md#d27-short-windows-phone-landscape-get-their-own-layouts)).
+  - The ✕ can't reach 48 dp inside a 32 dp chip, so a 48 dp target sits on top of it as a sibling ([D28](DECISIONS.md#d28-the-chips--gets-a-48-dp-target-by-sitting-on-top-of-the-chip)).
+  - Asked: the extra roles, the card and badge style, Row vs. capped gallery, helper vs. `material3-adaptive`, and who writes the time spent and takes the screenshots.
+- **My corrections:**
+- **Validation:**
+  - `assembleDebug`, `testDebugUnitTest` (163 tests, 3 new in `PaletteContrastTest`: every text pair ≥ 4.5:1, outline ≥ 3:1, and a guard that blue-on-container stays below AA) and `lintDebug` (same 17 pre-existing warnings, none new) pass.
+  - `connectedDebugAndroidTest`: 38/38, 1 new (`activeChipClearTargetIsAtLeast48dp`). The existing ✕ test still passes against the overlay target.
+  - Checked on a Pixel emulator (API 37) in both orientations:
+    - Landscape: the search hint wrapped to two lines in the narrower field, so it's now a single line with an ellipsis.
+    - Landscape: the app bar collapses on scroll, so the pinned chrome drops to about 20% of the screen.
+    - Detail: the side-by-side layout fits.
+    - The bid sheet fits with the keyboard closed. The emulator uses a hardware keyboard, so the soft-keyboard case wasn't reproduced. Both sheets now scroll as a safeguard.
+  - Fresh-checkout check: the files a commit would contain, copied into an empty folder with no `local.properties`, build and pass their unit tests following only the README.
+  - Process note: a `git stash` round-trip used to set up that check collided with the staged README rename. Nothing was lost (verified byte for byte against the stash), and the rename was re-staged.
+  - Pending manual checks: soft keyboard in landscape on a device without a hardware keyboard; TalkBack on the chip ✕ ("Clear Make").
+- **Commits:**

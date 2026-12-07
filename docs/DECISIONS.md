@@ -55,6 +55,7 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** on Android 12+, Material You dynamic color replaces the theme's colors with colors from the user's wallpaper.
 - **Decision:** `TheBlockTheme(dynamicColor = false)` by default. Screens use only `MaterialTheme.colorScheme` roles, never hardcoded colors.
 - **Consequence:** the brand palette always applies, and changing it means editing only `core/theme/`.
+- **Superseded (slice 6) by [D26](#d26-openlane-palette-light-only-auction-colors-defined-once):** the theme is now light-only and the dynamic-color code is gone.
 
 ## D12. Bid validation order
 - **Context:** an amount can break more than one rule at once (for example, too low *and* not a multiple of $500, or at Buy Now *and* not a multiple).
@@ -127,3 +128,27 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Decision:** the chips are absolute amounts, `minimum + {0, 500, 1,000, 2,500}`, labeled with the total. Tapping sets the field. Amounts ≥ Buy Now are dropped (`BidRules.quickBidAmounts`, unit-tested), so D-0042 shows no chips and its pre-filled amount is the purchase offer.
 - **Consequence:** tapping is predictable and idempotent, and a chip never leads to a surprise purchase dialog. When the typed amount reaches Buy Now, the submit button reads "Buy now $X" and opens the confirmation.
 
+## D26. OPENLANE palette, light only, auction colors defined once
+- **Context:** the template theme was Material's baseline purple. The brand is a bright blue with navy, and an auction app needs colors Material has no role for (reserve met, a rebuilt/salvage title, expired).
+- **Decision:**
+  - `core/theme/` holds the palette as a light `ColorScheme`. Neutral roles the palette doesn't set (`surfaceContainer*`, `secondaryContainer`, `inverseSurface`, `errorContainer`) are set explicitly, so M3's baseline lavender never shows.
+  - `onPrimaryContainer` is navy, because blue on the light-blue container is only 4.18:1.
+  - Auction colors live in one `AuctionColors` (success, warning, expired, plus white text on top), provided by `TheBlockTheme` and read as `MaterialTheme.auctionColors`.
+  - Strong statuses (Reserve met, Rebuilt/Salvage/Unverified title, Expired) are solid badges with white text. "Reserve not met" (136 of 140 reserves) and "No reserve" stay neutral.
+  - Cards are white with an `outlineVariant` border on the `#F9F9F9` background. The auction panel uses a shadow and no tonal elevation, which would tint it blue.
+  - Light only: no dark scheme, no dynamic color. System bars are forced to dark icons, because the default follows system dark mode and would put white icons on a white bar.
+- **Consequence:** every text pair passes WCAG AA (≥ 4.5:1) and the outline passes 3:1. `PaletteContrastTest` enforces both, so a later color change can't quietly break contrast. Dark mode is README future work.
+
+## D27. Short windows (phone landscape) get their own layouts
+- **Context:** in landscape the pinned filter bar plus the app bar took about half the screen, and the detail gallery (4:3 at full width) was taller than the screen.
+- **Decision:**
+  - `isCompactHeight()` (window height < 480 dp, Material's compact-height breakpoint) reads `LocalWindowInfo`, so split-screen counts too, and needs no new dependency.
+  - **Inventory:** the search field and the chips share one row. The app bar uses `enterAlwaysScrollBehavior` and hides while the list scrolls down. Portrait keeps its fixed bar and two-row filters.
+  - **Detail:** a side-by-side `Row`. Photos fill the left half at full height. On the right, the details scroll above the auction panel, which moves out of the Scaffold's `bottomBar`. The pager and scroll states are created above the layout switch, so rotation keeps the current photo.
+  - The bid and price sheets scroll, so the button stays reachable when a soft keyboard leaves little height.
+- **Consequence:** US-7's "Must" holds without the two-pane layout, which stays README future work. The helper returns false when the window hasn't been measured yet, so previews and tests default to portrait.
+
+## D28. The chip's ✕ gets a 48 dp target by sitting on top of the chip
+- **Context:** a filter chip is 32 dp tall, so a ✕ inside it can only be an 18 dp target. Making the target 48 dp inside the chip would make the chip 48 dp tall too.
+- **Decision:** the ✕ drawn in the chip is decorative. A 48 × 48 dp clickable box, a sibling placed over the chip's end and centered on the ✕, takes the tap and carries the "Clear Make" description. The rest of the chip still opens the menu.
+- **Consequence:** the target is 48 dp with no layout change, and a UI test asserts the size. Its edge reaches a little into the chip's label and the gap after the chip, a trade accepted for a target that's easy to hit.

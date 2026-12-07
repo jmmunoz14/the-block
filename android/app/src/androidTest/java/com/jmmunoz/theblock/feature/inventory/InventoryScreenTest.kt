@@ -2,9 +2,11 @@ package com.jmmunoz.theblock.feature.inventory
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jmmunoz.theblock.R
 import com.jmmunoz.theblock.core.clock.Clock
@@ -143,6 +146,18 @@ class InventoryScreenTest {
         composeRule.onNodeWithContentDescription(context.getString(R.string.filter_clear, make)).performClick()
 
         assertEquals(listOf<InventoryAction>(InventoryAction.MakeSelected(null)), actions)
+    }
+
+    @Test
+    fun activeChipClearTargetIsAtLeast48dp() {
+        setContent {
+            InventoryScreen(content(filters = InventoryFilters(make = "Mazda")), onAction = {}, onVehicleClick = {})
+        }
+
+        val make = context.getString(R.string.filter_make)
+        composeRule.onNodeWithContentDescription(context.getString(R.string.filter_clear, make))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
     }
 
     @Test

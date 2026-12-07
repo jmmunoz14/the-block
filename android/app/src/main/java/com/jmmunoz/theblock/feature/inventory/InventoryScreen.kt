@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -35,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,6 +45,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmmunoz.theblock.R
 import com.jmmunoz.theblock.core.ui.PreviewTheme
+import com.jmmunoz.theblock.core.ui.isCompactHeight
 import com.jmmunoz.theblock.domain.model.ReserveStatus
 import com.jmmunoz.theblock.domain.model.TitleStatus
 import com.jmmunoz.theblock.feature.inventory.components.InventoryEmpty
@@ -72,9 +75,16 @@ fun InventoryScreen(
     onVehicleClick: (vehicleId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val compactHeight = isCompactHeight()
+    // In landscape the app bar hides while the list scrolls down, so the cards get the height (D27).
+    // Portrait keeps a fixed bar: there's room for it.
+    val enterAlways = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = enterAlways.takeIf { compactHeight }
     Scaffold(
-        modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.inventory_title)) }) },
+        modifier = if (scrollBehavior != null) modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else modifier,
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.inventory_title)) }, scrollBehavior = scrollBehavior)
+        },
     ) { innerPadding ->
         val contentModifier = Modifier
             .fillMaxSize()
@@ -82,8 +92,13 @@ fun InventoryScreen(
         when (state) {
             InventoryUiState.Loading -> InventoryLoading(contentModifier)
             InventoryUiState.Error -> InventoryError(onRetry = { onAction(InventoryAction.Retry) }, modifier = contentModifier)
-            is InventoryUiState.Content ->
-                InventoryContent(state = state, onAction = onAction, onVehicleClick = onVehicleClick, modifier = contentModifier)
+            is InventoryUiState.Content -> InventoryContent(
+                state = state,
+                onAction = onAction,
+                onVehicleClick = onVehicleClick,
+                compactHeight = compactHeight,
+                modifier = contentModifier,
+            )
         }
     }
 }
@@ -93,6 +108,7 @@ private fun InventoryContent(
     state: InventoryUiState.Content,
     onAction: (InventoryAction) -> Unit,
     onVehicleClick: (vehicleId: String) -> Unit,
+    compactHeight: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -108,6 +124,7 @@ private fun InventoryContent(
             filters = state.filters,
             options = state.options,
             onAction = onAction,
+            singleRow = compactHeight,
         )
         // Read in the draw phase, so scrolling never recomposes the screen.
         HorizontalDivider(Modifier.graphicsLayer { alpha = if (isScrolled) 1f else 0f })
@@ -157,7 +174,8 @@ private fun VehicleList(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items = cards, key = { it.id }, contentType = { "vehicle" }) { card ->
-                VehicleCard(card = card, onClick = { onVehicleClick(card.id) })
+                // Lots that expire drop to the bottom, and price sorts reorder after a bid: animate those moves.
+                VehicleCard(card = card, onClick = { onVehicleClick(card.id) }, modifier = Modifier.animateItem())
             }
         }
         AnimatedVisibility(

@@ -134,7 +134,7 @@ Auth/accounts, seller workflows, checkout/payments, dealer admin.
 3. **Bid sheet** (modal bottom sheet): minimum bid hint, amount field, quick-increment chips, validation message, **Place bid $X** button.
 4. **Buy Now confirmation** (dialog): price, short explanation, [Buy now] / [Cancel or Edit bid].
 
-Branding: OPENLANE colors in the Material 3 theme (TODO: confirm exact brand values from openlane.com).
+Branding: OPENLANE colors in the Material 3 theme, light only, contrast-checked to WCAG AA (see `docs/DECISIONS.md` D26).
 
 ---
 

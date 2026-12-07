@@ -1,146 +1,115 @@
+# The Block: buyer app (Android)
+
+A native Android prototype of the buyer side of a vehicle auction. You can browse the 200-vehicle inventory, search and filter it, open a vehicle, place bids and use Buy Now. Countdowns run live, and lots switch to Expired on their own.
+
+The original challenge brief is in [CHALLENGE.md](CHALLENGE.md).
+
 <p align="center">
-  <img src="docs/the_block_repo.png" alt="The Block challenge hero image" width="960" />
+  <img src="docs/screenshots/inventory.png" alt="Inventory list with search, filter chips and vehicle cards" width="240" />
+  <img src="docs/screenshots/detail.png" alt="Vehicle detail with photo gallery, specs and the pinned auction panel" width="240" />
+  <img src="docs/screenshots/bid-sheet.png" alt="Bid sheet with minimum bid, amount field and quick amounts" width="240" />
 </p>
 
-# The Block
+## How to Run
 
-### A coding challenge from OPENLANE
+**Requirements**
 
----
+- Android Studio, a version that supports Android Gradle Plugin 9.4. Its bundled JDK is enough.
+- Android SDK Platform 37, which Android Studio offers to install on first sync.
+- An emulator or a device running Android 8.1 (API 27) or newer.
 
-OPENLANE powers one of the world's largest digital marketplaces for used vehicles. Every day, thousands of vehicles move through our platform - inspected, listed, auctioned, and sold. Your job is to interpret what we do and bring a working prototype to life.
+**Android Studio**
 
-We're hiring for a team that builds fast, thinks independently, and takes ownership. This challenge is part of that process.
+1. Clone the repo.
+2. In Android Studio, **File → Open** the **`android/`** folder, not the repo root. The Gradle project lives there.
+3. Wait for Gradle sync, choose a device, and press **Run ▶** on the `app` configuration.
 
-## The Challenge
+**Command line** (from `android/`; needs `ANDROID_HOME` set, or an `sdk.dir` line in `android/local.properties`)
 
-Build the **buyer side of a vehicle auction platform as a web or mobile application**. We've included a dataset of 200 vehicles in [`data/vehicles.json`](data/vehicles.json), each listed by a selling dealership.
-
-A buyer should be able to browse inventory, inspect vehicle details, and place bids. That's the core experience. How you structure the product and how far you take it is up to you.
-
-## Core Requirements
-
-- Browse and search the vehicle inventory
-- Vehicle detail views with specs, condition, damage notes, selling dealership, and photos
-- A bidding experience where a buyer can place bids on vehicles
-- A usable experience that works well on the platform you choose
-- Clear instructions in your README for how to run the project locally
-
-## Assumptions You Can Make
-
-- This is a prototype, not a production launch.
-- Please spend no more than 3-4 hours of work on this. If you spend more, that's your call, but we do not expect a fully built marketplace.
-- Use any framework, language, or stack.
-- If you want stack examples that fit this challenge, React + Vite is a good web option, and SwiftUI for iOS or Compose for Android are reasonable native mobile examples. None of these are required.
-- You may use AI tools and coding assistants, and their use is encouraged. Be ready to explain how you used them, what decisions you made, and what parts of the implementation you would refine.
-- Authentication and user accounts are **not required**.
-- A frontend-only implementation is completely acceptable.
-- You do **not** need to build seller workflows, checkout, payments, or dealer admin tooling.
-- Auction timestamps in the dataset are synthetic scheduling data. If you want to show countdowns or "live" states, it's fine to normalize them relative to "now" in your prototype.
-- Make reasonable product decisions, document your assumptions, and optimize for clarity over surface area.
-
-## Minimum Bar
-
-At a minimum, we want to see:
-
-- Inventory browsing and search
-- A clear vehicle detail experience
-- A bid flow with updated visible state
-- A usable experience on desktop and mobile
-- A repo we can clone and run by following your README
-
-## Stretch Ideas
-
-These are optional. Only do them if the basics are solid.
-
-- We care more about judgment than about any specific extra feature.
-- If you go beyond the basics, focus on improvements that make the buyer experience clearer, more useful, or more trustworthy.
-- That could show up in product decisions, UX details, implementation quality, or any other thoughtful extension that fits the timebox.
-
-## What to Submit
-
-1. **Fork this repo** to your own GitHub account
-2. Complete the challenge work in your fork
-3. Include a **README** in your repo with setup instructions and notable decisions
-4. When you're finished, share the link to your repo with your contact at **OPENLANE**
-
-We've included a [submission template](SUBMISSION.md) if you want a starting point.
-
-We should be able to clone your repo and have it running locally by following your README.
-
-## Timeline
-
-You have **5 days** from when you receive this challenge to submit it.
-
-This is not a speed run. We care more about your decisions and tradeoffs than the total number of features.
-
-## What Happens Next
-
-After you submit, we'll schedule a **45-60 minute walkthrough** where you'll screen-share and walk us through what you built. More details are in [`WALKTHROUGH.md`](WALKTHROUGH.md).
-
-## How We Evaluate
-
-We're not checking boxes. Here's what we care about:
-
-| | What we're looking at |
-|---|---|
-| **Product thinking** | Did you make smart decisions about what to build and how it should work? Does the UX make sense? |
-| **Craft** | Does it look and feel intentional? The details matter - design, layout quality, polish. |
-| **Technical quality** | Is the code clean, well-structured, and easy to follow? |
-| **Judgment** | Did you scope the work well for the time budget and make sensible tradeoffs? |
-| **Workflow** | Can you walk us through how you built it and why? (assessed in the walkthrough) |
-
-## The Data
-
-The vehicle dataset is at [`data/vehicles.json`](data/vehicles.json). Each vehicle includes:
-
-- Lot number, VIN, make, model, year, and trim
-- Specs (engine, transmission, drivetrain, fuel type, odometer)
-- Condition (grade, report, damage notes, title status)
-- Auction details (starting bid, reserve price, buy now price, auction start time)
-- Current bid and bid count (some vehicles already have active bids)
-- Location (city and province)
-- Selling dealership
-- Placeholder image URLs
-
-Here's what a single vehicle looks like:
-
-```json
-{
-  "id": "3cc3b89e-68b0-479e-af39-bca6251ea0b4",
-  "vin": "TRD7L1KS0HNB5X3K3",
-  "year": 2023,
-  "make": "Ford",
-  "model": "Bronco",
-  "trim": "Big Bend",
-  "body_style": "SUV",
-  "exterior_color": "Burgundy",
-  "interior_color": "Beige",
-  "engine": "2.7L EcoBoost V6",
-  "transmission": "automatic",
-  "drivetrain": "4WD",
-  "odometer_km": 47731,
-  "fuel_type": "gasoline",
-  "condition_grade": 3.8,
-  "condition_report": "Average condition. Has some visible wear on high-touch surfaces. Engine and transmission perform within normal parameters.",
-  "damage_notes": [
-    "Scratch on liftgate",
-    "Minor rust on wheel wells",
-    "Paint peeling on roof rack"
-  ],
-  "title_status": "clean",
-  "province": "Ontario",
-  "city": "Toronto",
-  "auction_start": "2026-04-05T14:00:00",
-  "starting_bid": 14500,
-  "reserve_price": 25000,
-  "buy_now_price": null,
-  "images": ["https://placehold.co/800x600?text=2023+Ford+Bronco+Photo+1", "..."],
-  "selling_dealership": "King City Auto",
-  "lot": "A-0043",
-  "current_bid": 22800,
-  "bid_count": 16
-}
+```bash
+./gradlew assembleDebug                # build
+./gradlew installDebug                 # install on the connected device/emulator
+./gradlew testDebugUnitTest            # unit tests
+./gradlew connectedDebugAndroidTest    # UI tests (needs a running emulator or device)
+./gradlew lintDebug                    # lint
 ```
 
-The data is synthetic but meant to feel realistic. Use it however you want. Should you need reasonable accommodation, please reach out to careers@openlane.com
+No backend, API keys or network setup is needed. The app reads `data/vehicles.json` straight from the repo: Gradle adds the repo-root `data/` folder as an asset source, so the file is never copied.
+
+## Time Spent
+
+Roughly 5 hours of active work (the commit history spans a bit more, including breaks), plus about 40 minutes beforehand writing the spec and the agent setup files.
+
+That's past the suggested 3–4 hours, on purpose. I used AI agents (Claude Code to build, Codex to review) to implement each slice, but I reviewed every diff myself and made sure I understood each layer before moving on, since I'll be extending this code live. The extra time went into review and design decisions, not extra features: I kept the scope to the Must stories, and the Should items are listed below with how I'd build them. My pace also picked up a lot once the workflow settled in: the first slices took over an hour, the last ones about 35 minutes.
+
+## Assumptions and Scope
+
+The full list, with acceptance criteria, is in [SPEC.md §1](SPEC.md#1-assumptions-documented-product-decisions). The ones that shape the experience:
+
+- **Auction times are rebased at launch.** The dataset has only start times, from months ago, so every auction runs 7 days and the schedule is shifted so the first lot ends ~10 minutes after launch, with roughly one more every hour. Each relaunch resets the demo. ([D3](docs/DECISIONS.md#d3-time-normalization))
+- **Bidding:** a fixed $500 increment. The minimum is the current bid + $500, or the starting bid when there are no bids. Money is whole dollars (`Long`), shown in CAD. ([D5](docs/DECISIONS.md#d5-bidding-rules))
+- **Reserve:** the status is shown (No reserve / Reserve not met / Reserve met), never the amount.
+- **Buy Now is buyer-first.** A bid at or above the Buy Now price is never placed as a bid. The app offers to buy at the lower Buy Now price instead. A purchase always needs confirmation and removes the lot from the inventory. ([D6](docs/DECISIONS.md#d6-buyer-first-buy-now-purchased-lots-are-delisted))
+- **Ended auctions:** an expired lot stays listed with an _Expired_ badge and sorts last. The detail screen shows the outcome (won, reserve not met, no bids).
+- **One local buyer, no accounts.** Bids live in memory and reset on relaunch.
+
+**Out of scope** (per the challenge): auth, seller workflows, checkout and payments, admin.
+
+## Stack
+
+- **Frontend:** Kotlin, Jetpack Compose, Material 3. MVVM with unidirectional data flow, Coroutines + Flow, Hilt, type-safe Navigation Compose, Coil 3, kotlinx.serialization.
+- **Backend:** none. An in-process `FakeAuctionApi` plays the server: it reads the JSON, adds latency, and validates and applies bids atomically. It sits behind the `AuctionApi` interface, so a Retrofit client could replace it without touching anything above the repository.
+- **Database:** none. Auction state is held in memory by the repository, the single source of truth.
+
+## What I Built
+
+- **Inventory:** cards with photo, title, odometer, location, live price, bid count, countdown, reserve status and title warnings. Loading, error (with Retry), empty and no-matches states.
+- **Search, filters and sort:** a text search plus make → model, price (presets or a custom range), body style, and four sort orders. The filter bar stays pinned, and filters survive rotation and process death.
+- **Vehicle detail:** a swipeable photo gallery, specs, condition, damage notes and dealership. A pinned auction panel shows price, time left, reserve and the actions.
+- **Bidding:** a bid sheet with the minimum-bid hint, quick amounts, inline validation and a submit state that guards against double taps.
+- **Buy Now:** a confirmation dialog. A purchase delists the lot.
+- **Live time:** countdowns tick inside their own small composable, so a card never recomposes for a tick. Lots flip to Expired at their end time across every screen, without a refresh and without per-second work in the data layer.
+- **Polish:** the OPENLANE palette, contrast-checked to WCAG AA. Dedicated phone-landscape layouts, 48 dp touch targets, TalkBack labels, and animated list changes.
+
+## Notable Decisions
+
+The full log is in [docs/DECISIONS.md](docs/DECISIONS.md), and how AI was used slice by slice is in [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).
+
+- **The repository is the single source of truth.** Every screen observes one `StateFlow` of lots, so a bid shows up in the list and on the detail screen at once, with no state copied into ViewModels. ([D2](docs/DECISIONS.md#d2-fake-api-behind-an-interface-the-repository-is-the-single-source-of-truth))
+- **Two kinds of time.** The display countdown ticks every second inside one composable. Status (Open → Expired) comes from the data layer, which wakes only at the next auction's end time, so sorting, badges and bid availability always agree. ([D4](docs/DECISIONS.md#d4-two-kinds-of-time-display-vs-status), [D18](docs/DECISIONS.md#d18-the-countdown-wakes-only-when-its-text-changes-and-rounds-up))
+- **Atomic auction mutations.** The fake server validates and applies each bid or purchase under a mutex and bumps a per-lot version. The client only accepts newer versions, so concurrent bids can't both win, two Buy Now calls can't both succeed, and a late response can't roll back newer state. ([D7](docs/DECISIONS.md#d7-atomic-auction-mutations))
+- **An injected clock everywhere.** Nothing reads the system time directly. Tests run on virtual time, so "advance 10 minutes, the lot expires" runs instantly and deterministically.
+- **No Paging 3.** 200 local items don't need it, and `PagingData` snapshots fight live bid updates. ([D8](docs/DECISIONS.md#d8-no-paging-3))
+- **Fakes over mocks** in tests, and a single `BidValidator` shared by the UI (instant feedback) and the fake server (the authority). ([D9](docs/DECISIONS.md#d9-testing-with-fakes-over-mocks), [D12](docs/DECISIONS.md#d12-bid-validation-order))
+- **Landscape without a two-pane layout.** Short windows get a one-row filter bar with a collapsing app bar, and a side-by-side detail screen. ([D27](docs/DECISIONS.md#d27-short-windows-phone-landscape-get-their-own-layouts))
+
+## Testing
+
+- **Unit tests (163)**, JVM only, with fakes and virtual time:
+  - Bid validator and bid rules, including the D-0042 edge case where the minimum bid already equals Buy Now.
+  - Schedule normalizer, including the Dec → Jan rollover.
+  - Mapper.
+  - Fake API concurrency: two simultaneous Buy Now calls, equal bids racing, a bid racing a purchase.
+  - Repository: version ordering, expiry ticking only at end times.
+  - Both ViewModels with Turbine.
+  - Filters, formatters and countdown formatting.
+  - Palette contrast.
+- **Compose UI tests (38)**, on an emulator:
+  - Inventory states, search, filter chips (including the 48 dp ✕ target), pinned bar and scroll-to-top.
+  - Detail states and outcomes.
+  - Bid sheet and Buy Now dialog.
+  - An end-to-end bid on the real dataset: the panel price and bid count update.
+- `lintDebug` passes. Its remaining warnings are unused template resources and newer-dependency-version notices.
+- **Manual checks:** portrait and landscape on a Pixel emulator, rotation with sheets open, a lot expiring with the detail screen open.
+
+## What I'd Do With More Time
+
+- **List-detail two-pane layout** for tablets, foldables and large landscape windows (US-7 "Should"). The detail screen is already stateless with an optional back action, ready to sit in a pane.
+- **"My bids"** (US-8): a "You're leading" badge and a filter for lots I bid on.
+- **Dark theme.** The palette is centralized, so this is mostly a second color scheme plus a contrast pass.
+- **Outbid simulation:** the fake server occasionally places competing bids.
+- **Watchlist**, and a **"My purchases"** screen for lots bought with Buy Now.
+- **Persistence** with Room, so bids survive a relaunch.
+- **A real backend:** a Retrofit `AuctionApi`, with websocket updates for live prices.
+- **Server-side paging and filtering** once the inventory is large.
+- **Modularization** (`core`, `data`, `feature-*`) once the app grows past one team.

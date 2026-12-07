@@ -33,24 +33,22 @@ import com.jmmunoz.theblock.R
 import com.jmmunoz.theblock.core.ui.PreviewTheme
 
 /**
- * Swipeable photos with a page indicator. The caller resets it per vehicle (with `key`), so a
- * new vehicle always starts on its first photo.
+ * Swipeable photos with a page indicator. The caller sizes it: a 4:3 band in portrait, a full-height
+ * pane in landscape (D27). The caller also resets it per vehicle (with `key`), so a new vehicle
+ * always starts on its first photo, and can hoist [pagerState] to keep the photo across a layout change.
  */
 @Composable
 fun PhotoGallery(
     imageUrls: List<String>,
     title: String,
     modifier: Modifier = Modifier,
+    pagerState: PagerState = rememberPagerState(pageCount = { imageUrls.size }),
 ) {
-    val galleryModifier = modifier
-        .fillMaxWidth()
-        .aspectRatio(4f / 3f)
     if (imageUrls.isEmpty()) {
-        Box(galleryModifier.background(MaterialTheme.colorScheme.surfaceVariant))
+        Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))
         return
     }
-    val pagerState = rememberPagerState(pageCount = { imageUrls.size })
-    Box(modifier = galleryModifier) {
+    Box(modifier = modifier) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             GalleryImage(
                 url = imageUrls[page],
@@ -126,5 +124,11 @@ private fun PageDots(pagerState: PagerState, modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 private fun PhotoGalleryPreview() {
-    PreviewTheme { PhotoGallery(imageUrls = List(5) { "photo-$it" }, title = "2021 Toyota RAV4 XLE") }
+    PreviewTheme {
+        PhotoGallery(
+            imageUrls = List(5) { "photo-$it" },
+            title = "2021 Toyota RAV4 XLE",
+            modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+        )
+    }
 }

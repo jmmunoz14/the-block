@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,18 +23,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jmmunoz.theblock.R
@@ -45,7 +53,10 @@ import com.jmmunoz.theblock.feature.inventory.InventoryFilters
 import com.jmmunoz.theblock.feature.inventory.InventorySort
 import com.jmmunoz.theblock.feature.inventory.PricePreset
 
-/** Search field + a row of filter chips. The screen places it outside the list, so it stays pinned. */
+/**
+ * Search field + a row of filter chips. The screen places it outside the list, so it stays pinned.
+ * With [singleRow] (short windows, D27) the two share one row, so the bar doesn't eat half a landscape screen.
+ */
 @Composable
 fun InventoryFilterBar(
     searchText: String,
@@ -53,62 +64,51 @@ fun InventoryFilterBar(
     options: FilterOptions,
     onAction: (InventoryAction) -> Unit,
     modifier: Modifier = Modifier,
+    singleRow: Boolean = false,
 ) {
     var showPriceSheet by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val onOpenPriceSheet = {
+        // Otherwise focus returns to the search field when the sheet closes, and the keyboard pops up.
+        focusManager.clearFocus()
+        showPriceSheet = true
+    }
+    val onQueryChange = { text: String -> onAction(InventoryAction.QueryChanged(text)) }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        SearchField(
-            text = searchText,
-            onTextChange = { onAction(InventoryAction.QueryChanged(it)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-        Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp)),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SortChip(sort = filters.sort, onSelect = { onAction(InventoryAction.SortSelected(it)) })
-            MenuFilterChip(
-                name = stringResource(R.string.filter_make),
-                selected = filters.make,
-                options = options.makes,
-                onSelect = { onAction(InventoryAction.MakeSelected(it)) },
+    if (singleRow) {
+        Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SearchField(
+                text = searchText,
+                onTextChange = onQueryChange,
+                modifier = Modifier
+                    .width(SingleRowSearchWidth)
+                    .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
             )
-            MenuFilterChip(
-                name = stringResource(R.string.filter_model),
-                selected = filters.model,
-                options = options.models,
-                onSelect = { onAction(InventoryAction.ModelSelected(it)) },
-                enabled = filters.make != null,
+            FilterChips(
+                filters = filters,
+                options = options,
+                onAction = onAction,
+                onOpenPriceSheet = onOpenPriceSheet,
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                modifier = Modifier.weight(1f),
             )
-            PriceChip(
-                minPrice = filters.minPrice,
-                maxPrice = filters.maxPrice,
-                onOpen = {
-                    // Otherwise focus returns to the search field when the sheet closes, and the keyboard pops up.
-                    focusManager.clearFocus()
-                    showPriceSheet = true
-                },
-                onClear = { onAction(InventoryAction.PriceRangeApplied(min = null, max = null)) },
+        }
+    } else {
+        Column(modifier = modifier.fillMaxWidth()) {
+            SearchField(
+                text = searchText,
+                onTextChange = onQueryChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            MenuFilterChip(
-                name = stringResource(R.string.filter_body_style),
-                selected = filters.bodyStyle,
-                options = options.bodyStyles,
-                onSelect = { onAction(InventoryAction.BodyStyleSelected(it)) },
-                optionLabel = ::bodyStyleLabel,
+            FilterChips(
+                filters = filters,
+                options = options,
+                onAction = onAction,
+                onOpenPriceSheet = onOpenPriceSheet,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
-            if (filters.isActive) {
-                FilterChip(
-                    selected = false,
-                    onClick = { onAction(InventoryAction.ClearFilters) },
-                    label = { Text(stringResource(R.string.filter_clear_all)) },
-                )
-            }
         }
     }
 
@@ -123,13 +123,67 @@ fun InventoryFilterBar(
 }
 
 @Composable
+private fun FilterChips(
+    filters: InventoryFilters,
+    options: FilterOptions,
+    onAction: (InventoryAction) -> Unit,
+    onOpenPriceSheet: () -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(contentPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SortChip(sort = filters.sort, onSelect = { onAction(InventoryAction.SortSelected(it)) })
+        MenuFilterChip(
+            name = stringResource(R.string.filter_make),
+            selected = filters.make,
+            options = options.makes,
+            onSelect = { onAction(InventoryAction.MakeSelected(it)) },
+        )
+        MenuFilterChip(
+            name = stringResource(R.string.filter_model),
+            selected = filters.model,
+            options = options.models,
+            onSelect = { onAction(InventoryAction.ModelSelected(it)) },
+            enabled = filters.make != null,
+        )
+        PriceChip(
+            minPrice = filters.minPrice,
+            maxPrice = filters.maxPrice,
+            onOpen = onOpenPriceSheet,
+            onClear = { onAction(InventoryAction.PriceRangeApplied(min = null, max = null)) },
+        )
+        MenuFilterChip(
+            name = stringResource(R.string.filter_body_style),
+            selected = filters.bodyStyle,
+            options = options.bodyStyles,
+            onSelect = { onAction(InventoryAction.BodyStyleSelected(it)) },
+            optionLabel = ::bodyStyleLabel,
+        )
+        if (filters.isActive) {
+            FilterChip(
+                selected = false,
+                onClick = { onAction(InventoryAction.ClearFilters) },
+                label = { Text(stringResource(R.string.filter_clear_all)) },
+            )
+        }
+    }
+}
+
+@Composable
 private fun SearchField(text: String, onTextChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = text,
         onValueChange = onTextChange,
         modifier = modifier,
-        placeholder = { Text(stringResource(R.string.search_hint)) },
+        // One line, so a narrower field (landscape) keeps its single-line height instead of wrapping the hint.
+        placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (text.isNotEmpty()) {
@@ -186,10 +240,11 @@ private fun MenuFilterChip(
             onClick = { expanded = true },
             enabled = enabled,
             label = { Text(selected?.let(optionLabel) ?: name) },
-            trailingIcon = {
-                if (selected != null) ClearFilterIcon(filterName = name, onClear = { onSelect(null) }) else DropDownIcon()
-            },
+            trailingIcon = { if (selected != null) ClearIcon() else DropDownIcon() },
         )
+        if (selected != null) {
+            ClearFilterTarget(filterName = name, onClear = { onSelect(null) }, modifier = Modifier.align(Alignment.CenterEnd))
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
@@ -208,23 +263,49 @@ private fun MenuFilterChip(
 private fun PriceChip(minPrice: Long?, maxPrice: Long?, onOpen: () -> Unit, onClear: () -> Unit) {
     val name = stringResource(R.string.filter_price)
     val label = priceLabel(minPrice, maxPrice)
-    FilterChip(
-        selected = label != null,
-        onClick = onOpen,
-        label = { Text(label ?: name) },
-        trailingIcon = { if (label != null) ClearFilterIcon(filterName = name, onClear = onClear) else DropDownIcon() },
+    Box {
+        FilterChip(
+            selected = label != null,
+            onClick = onOpen,
+            label = { Text(label ?: name) },
+            trailingIcon = { if (label != null) ClearIcon() else DropDownIcon() },
+        )
+        if (label != null) {
+            ClearFilterTarget(filterName = name, onClear = onClear, modifier = Modifier.align(Alignment.CenterEnd))
+        }
+    }
+}
+
+/** Drawn inside the chip; the tap goes to [ClearFilterTarget] on top of it. */
+@Composable
+private fun ClearIcon() {
+    Icon(
+        painter = painterResource(R.drawable.ic_close),
+        contentDescription = null,
+        modifier = Modifier.size(FilterChipDefaults.IconSize),
     )
 }
 
-// Clicks on the icon don't reach the chip, so the ✕ clears in one tap and the chip itself still opens the menu.
+/**
+ * A 48 dp target over the chip's ✕ (D28). The chip is only 32 dp tall, so a target inside it would
+ * be 18 dp. Sitting on top as a sibling, it takes taps near the ✕ first, and the rest of the chip
+ * still opens the menu. It's its own button for TalkBack ("Clear Make").
+ */
 @Composable
-private fun ClearFilterIcon(filterName: String, onClear: () -> Unit) {
-    Icon(
-        painter = painterResource(R.drawable.ic_close),
-        contentDescription = stringResource(R.string.filter_clear, filterName),
-        modifier = Modifier
-            .size(FilterChipDefaults.IconSize)
-            .clickable(onClick = onClear),
+private fun ClearFilterTarget(filterName: String, onClear: () -> Unit, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.filter_clear, filterName)
+    Box(
+        modifier = modifier
+            // Centers the target on the ✕, which sits ClearIconCenterFromEnd in from the chip's end.
+            .offset(x = MinTapTarget / 2 - ClearIconCenterFromEnd)
+            .size(MinTapTarget)
+            .clickable(
+                interactionSource = null,
+                indication = ripple(bounded = false, radius = MinTapTarget / 2),
+                role = Role.Button,
+                onClick = onClear,
+            )
+            .semantics { contentDescription = description },
     )
 }
 
@@ -274,6 +355,14 @@ internal fun presetLabel(preset: PricePreset): String {
     }
 }
 
+private val MinTapTarget = 48.dp
+
+// The chip's 8 dp end padding plus half of the 18 dp icon.
+private val ClearIconCenterFromEnd = 8.dp + FilterChipDefaults.IconSize / 2
+
+// Wide enough for the hint and a short query; the chips get the rest of the row.
+private val SingleRowSearchWidth = 296.dp
+
 private val previewOptions = FilterOptions(
     makes = listOf("Honda", "Mazda", "Toyota"),
     models = listOf("CX-30", "CX-5"),
@@ -304,6 +393,20 @@ private fun FilterBarActivePreview() {
             ),
             options = previewOptions,
             onAction = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 800)
+@Composable
+private fun FilterBarSingleRowPreview() {
+    PreviewTheme {
+        InventoryFilterBar(
+            searchText = "",
+            filters = InventoryFilters(make = "Mazda"),
+            options = previewOptions,
+            onAction = {},
+            singleRow = true,
         )
     }
 }
