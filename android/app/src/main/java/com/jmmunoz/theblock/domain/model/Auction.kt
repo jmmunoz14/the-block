@@ -28,6 +28,18 @@ data class Auction(
 
     /** Checks the clock as well as [status], which may not have caught up with [endsAt] yet. */
     fun isOpenAt(now: Instant): Boolean = status == AuctionStatus.Open && now.isBefore(endsAt)
+
+    /** How the auction ended (SPEC §1), or null while it's still open. */
+    val outcome: AuctionOutcome?
+        get() = when (status) {
+            AuctionStatus.Open -> null
+            AuctionStatus.Sold -> AuctionOutcome.BoughtWithBuyNow
+            AuctionStatus.Expired -> when {
+                bidCount == 0 -> AuctionOutcome.NoBids
+                reserveStatus == ReserveStatus.NotMet -> AuctionOutcome.ReserveNotMet
+                else -> AuctionOutcome.WonByHighestBid
+            }
+        }
 }
 
 enum class AuctionStatus {
@@ -41,3 +53,14 @@ enum class AuctionStatus {
 }
 
 enum class ReserveStatus { NoReserve, NotMet, Met }
+
+enum class AuctionOutcome {
+    /** Sold: the single local buyer used Buy Now. */
+    BoughtWithBuyNow,
+
+    /** Expired with bids, and the reserve met or no reserve: the highest bidder wins. */
+    WonByHighestBid,
+
+    ReserveNotMet,
+    NoBids,
+}

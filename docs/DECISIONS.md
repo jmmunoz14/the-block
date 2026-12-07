@@ -106,3 +106,13 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** a half-typed budget (or min > max) isn't a filter yet, and applying it on every keystroke would make the list jump.
 - **Decision:** the sheet keeps its min/max text in `rememberSaveable` until **Apply**. Validation is the pure, unit-tested `validatePriceRange`; Apply is disabled while min > max. Presets just fill the fields.
 - **Consequence:** the ViewModel only ever sees valid, applied ranges. The sheet is the one place where UI holds state that isn't in the UiState, and it's scoped to the sheet's lifetime.
+
+## D22. The detail screen loads the lots only if nobody has yet
+- **Context:** the detail screen normally opens from the list, with the lots already in the repository. After process death, Android can restore the detail screen first, with nothing loaded.
+- **Decision:** `VehicleDetailViewModel` calls `loadLots()` on init only when `repository.lots` isn't `Loaded`, and on Retry. The state comes from `repository.lots` (not a per-lot flow), so Loading, Error and "no lot with this id" (`NotFound`) stay distinct. `observeLot(id)` was removed, because it collapsed all three into `null`.
+- **Consequence:** no extra fetch on the normal path. A restored detail screen recovers by itself. A duplicate load would be harmless anyway: the fake server never re-seeds and the repository merge is versioned.
+
+## D23. "Sold" means Buy Now only
+- **Context:** an expired auction whose highest bid wins is also a sale in the real world, but in this app Sold is the status for a Buy Now purchase, and the lot gets delisted.
+- **Decision:** the detail panel shows an expired winning lot as "Ended · Winning bid $X" and never uses "Sold" for it. Outcomes come from `Auction.outcome` (`BoughtWithBuyNow`, `WonByHighestBid`, `ReserveNotMet`, `NoBids`), a pure domain rule. Because there's a single local buyer, a Sold lot is shown as "You bought this vehicle".
+- **Consequence:** one word, one meaning across the list, detail, and (in slice 5) the confirmations. A UI test checks that "Sold" doesn't appear for a winning expired lot.

@@ -2,6 +2,7 @@ package com.jmmunoz.theblock.domain.model
 
 import com.jmmunoz.theblock.testing.auction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AuctionTest {
@@ -39,6 +40,45 @@ class AuctionTest {
         assertEquals(
             ReserveStatus.Met,
             auction(currentBid = 29_000, reservePrice = 29_000).reserveStatus,
+        )
+    }
+
+    @Test
+    fun `open auction has no outcome`() {
+        assertNull(auction(currentBid = 21_000, reservePrice = 20_000).outcome)
+    }
+
+    @Test
+    fun `sold auction was bought with Buy Now`() {
+        assertEquals(
+            AuctionOutcome.BoughtWithBuyNow,
+            auction(currentBid = 21_000, buyNowPrice = 30_000, status = AuctionStatus.Sold).outcome,
+        )
+    }
+
+    @Test
+    fun `expired auction without bids ended with no bids, reserve or not`() {
+        assertEquals(AuctionOutcome.NoBids, auction(status = AuctionStatus.Expired).outcome)
+        assertEquals(AuctionOutcome.NoBids, auction(reservePrice = 20_000, status = AuctionStatus.Expired).outcome)
+    }
+
+    @Test
+    fun `expired auction with the highest bid below reserve did not meet the reserve`() {
+        assertEquals(
+            AuctionOutcome.ReserveNotMet,
+            auction(currentBid = 19_500, reservePrice = 20_000, status = AuctionStatus.Expired).outcome,
+        )
+    }
+
+    @Test
+    fun `expired auction with the reserve met or no reserve was won by the highest bid`() {
+        assertEquals(
+            AuctionOutcome.WonByHighestBid,
+            auction(currentBid = 20_000, reservePrice = 20_000, status = AuctionStatus.Expired).outcome,
+        )
+        assertEquals(
+            AuctionOutcome.WonByHighestBid,
+            auction(currentBid = 12_000, status = AuctionStatus.Expired).outcome,
         )
     }
 }

@@ -25,4 +25,11 @@ class FormattersTest {
         assertEquals("123,456 km", formatKm(123_456))
         assertEquals("0 km", formatKm(0))
     }
+
+    @Test
+    fun `condition grade has exactly one decimal`() {
+        assertEquals("4.2", formatGrade(4.2))
+        assertEquals("4.0", formatGrade(4.0))
+        assertEquals("1.5", formatGrade(1.5))
+    }
 }

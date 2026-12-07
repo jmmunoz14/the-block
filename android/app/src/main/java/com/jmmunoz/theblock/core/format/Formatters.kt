@@ -22,3 +22,6 @@ fun formatCadCompact(amount: Long): String =
 
 /** e.g. `123,456 km`. */
 fun formatKm(km: Int): String = "${NumberFormat.getIntegerInstance(CANADA).format(km)} km"
+
+/** A condition grade with one decimal, e.g. `4.2`. A fixed locale, so it never renders as `4,2`. */
+fun formatGrade(grade: Double): String = String.format(CANADA, "%.1f", grade)

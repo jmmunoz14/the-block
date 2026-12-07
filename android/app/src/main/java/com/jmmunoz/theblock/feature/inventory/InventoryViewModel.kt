@@ -100,9 +100,7 @@ private fun List<AuctionLot>.filterOptions(selectedMake: String?) = FilterOption
 
 private fun AuctionLot.toCardUiModel() = VehicleCardUiModel(
     id = id,
-    title = listOf(vehicle.year.toString(), vehicle.make, vehicle.model, vehicle.trim)
-        .filter { it.isNotBlank() }
-        .joinToString(" "),
+    title = vehicle.displayTitle,
     imageUrl = vehicle.imageUrls.firstOrNull(),
     odometerKm = vehicle.odometerKm,
     location = "${vehicle.city}, ${vehicle.province}",

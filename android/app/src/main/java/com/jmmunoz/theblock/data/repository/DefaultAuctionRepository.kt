@@ -54,10 +54,6 @@ class DefaultAuctionRepository @Inject constructor(
             }
         }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), LotsState.Loading)
 
-    override fun observeLot(id: String): Flow<AuctionLot?> = lots
-        .map { state -> (state as? LotsState.Loaded)?.lots?.find { it.id == id } }
-        .distinctUntilChanged()
-
     override suspend fun loadLots() {
         loadError.value = null
         api.getLots()

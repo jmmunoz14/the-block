@@ -18,7 +18,6 @@ import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -63,7 +62,9 @@ class DefaultAuctionRepositoryTest {
 
     private fun AuctionRepository.loadedLots(): List<AuctionLot> = (lots.value as LotsState.Loaded).lots
 
-    private fun AuctionRepository.lot(id: String): AuctionLot = loadedLots().single { it.id == id }
+    private fun AuctionRepository.lot(id: String): AuctionLot = lots.value.lot(id)
+
+    private fun LotsState.lot(id: String): AuctionLot = (this as LotsState.Loaded).lots.single { it.id == id }
 
     private fun TestScope.loadedRepository(api: AuctionApi = fakeApi()): DefaultAuctionRepository {
         val repository = repository(api)
@@ -114,13 +115,13 @@ class DefaultAuctionRepositoryTest {
         val repository = loadedRepository()
         repository.loadLots()
 
-        repository.observeLot("a").test {
-            assertEquals(21_000L, awaitItem()?.auction?.currentBid)
+        repository.lots.test {
+            assertEquals(21_000L, awaitItem().lot("a").auction.currentBid)
 
             val result = repository.placeBid("a", 21_500)
 
             assertTrue(result is BidResult.Success)
-            val fromDetail = awaitItem()!!.auction
+            val fromDetail = awaitItem().lot("a").auction
             assertEquals(21_500L, fromDetail.currentBid)
             assertEquals(12, fromDetail.bidCount)
             assertEquals(fromDetail, repository.lot("a").auction)
@@ -171,7 +172,7 @@ class DefaultAuctionRepositoryTest {
         val result = repository.buyNow("a")
 
         assertTrue(result is PurchaseResult.Success)
-        assertEquals(AuctionStatus.Sold, repository.observeLot("a").first()?.auction?.status)
+        assertEquals(AuctionStatus.Sold, repository.lot("a").auction.status)
         assertEquals(listOf("a", "b"), repository.loadedLots().map { it.id })
     }
 

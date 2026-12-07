@@ -25,7 +25,11 @@ data class Vehicle(
     val province: String,
     val sellingDealership: String,
     val imageUrls: List<String>,
-)
+) {
+    /** "Year make model trim", skipping blank parts. Shared by the card and the detail screen. */
+    val displayTitle: String
+        get() = listOf(year.toString(), make, model, trim).filter { it.isNotBlank() }.joinToString(" ")
+}
 
 enum class TitleStatus {
     Clean,

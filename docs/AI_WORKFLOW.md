@@ -123,3 +123,33 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - `assembleDebug`, `testDebugUnitTest` pass.
   - `connectedDebugAndroidTest`: `InventoryScreenTest` all pass, including the new `scrollToTopButtonAppearsAfterScrollingAndReturnsToFirstCard`.
 - **Commits:**
+
+---
+
+### Slice 4: Vehicle detail
+- **Prompt:** Read CLAUDE.md and SPEC.md, propose a plan for slice 4 (US-3): UiState/Action types and how the ViewModel observes the lot by id (loading, not found, Expired with its outcome, Sold), a swipeable gallery with a page indicator and no new dependencies, the pinned bottom auction panel and what Bid / Buy Now do before slice 5, which slice 2 components are reused, two-pane readiness, and tests.
+- **Agent proposed:**
+  - `VehicleDetailUiState` (Loading / Error / NotFound / Content), built from `repository.lots` so the three non-content states stay distinct. It loads only if nothing is loaded yet ([D22](DECISIONS.md#d22-the-detail-screen-loads-the-lots-only-if-nobody-has-yet)).
+  - A pure domain `Auction.outcome` for the SPEC §1 end states.
+  - The gallery uses `HorizontalPager` from foundation, with Coil sized by layout, dots and a "2 / 5" chip as the only readers of the current page, and the content keyed by vehicle id.
+  - The panel is `Scaffold.bottomBar`. Bid / Buy Now follow their final enabled and visible rules, but the Route passes no-op lambdas until slice 5.
+  - Reuses `AuctionCountdown`, `ExpiredBadge`, `ReserveBadge`, `StatusBadge` and the formatters, and extracts `Vehicle.displayTitle`.
+  - A stateless screen with a nullable `onBack` for a future detail pane.
+- **My corrections:**
+- **Validation:**
+  - `assembleDebug`, `testDebugUnitTest` (142 tests, 14 new: `VehicleDetailViewModelTest` 8 on the real repository + `FakeAuctionApi` in virtual time, `AuctionTest` +5 outcomes, `FormattersTest` +1) and `lintDebug` (no new warnings) pass.
+  - `connectedDebugAndroidTest` on a Pixel 10 Pro XL emulator: 22/22. `VehicleDetailScreenTest` is 11 new:
+    - an open lot shows its price, countdown and enabled actions
+    - Buy now is hidden without a price or once ended
+    - an expired lot's outcome is shown and Place bid is disabled
+    - a winning lot never says "Sold"
+    - the bought confirmation
+    - gallery swipe "1 / 3" → "2 / 3"
+    - "No reported damage"
+    - the grade is read as "Condition 4.2 out of 5" with no progress semantics
+    - Retry
+    - not found → Back
+  - Plan change during implementation: `savedStateHandle.toRoute()` needs a real `Bundle`, so it fails in JVM tests. The ViewModel got an internal primary constructor taking `vehicleId`, and the `@Inject` constructor keeps `toRoute`. No Robolectric.
+  - Removed `observeLot`; its 2 repository tests now read `lots` ([D22](DECISIONS.md#d22-the-detail-screen-loads-the-lots-only-if-nobody-has-yet)). Wording decision: [D23](DECISIONS.md#d23-sold-means-buy-now-only).
+  - Pending manual checks: a lot expiring with the screen open, rotation (gallery page and scroll), phone landscape (the 4:3 gallery is tall there, noted for slice 6), and D-0042.
+- **Commits:**
