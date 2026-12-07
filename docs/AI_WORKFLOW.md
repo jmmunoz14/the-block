@@ -195,3 +195,27 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - Process note: a `git stash` round-trip used to set up that check collided with the staged README rename. Nothing was lost (verified byte for byte against the stash), and the rename was re-staged.
   - Pending manual checks: soft keyboard in landscape on a device without a hardware keyboard; TalkBack on the chip ✕ ("Clear Make").
 - **Commits:**
+
+### Review round: Codex findings before submission
+- **Prompt:** Fix the Codex review findings, one commit each where it makes sense: reject non-digit amounts with "Whole dollars only" instead of stripping them (with tests for `21500.00`, `-500` and an overlong value); make `gradlew` executable in git; close both the dialog and the sheet when a Buy Now from the sheet fails; turn seed read and decode failures into `Result.failure` (rethrowing cancellation); show the sheet's "auction ended" message from the auction state; fix and complete the README; then rerun everything and update the counts.
+- **Codex found** (independent review of the committed code; no P0):
+  - **P1:** the bid field stripped non-digits, so a pasted `21500.00` became a valid $2,150,000 bid in one tap. The price fields had the same flaw. A slice 5 test had locked the stripping in as intended behavior.
+  - **P1:** `android/gradlew` was tracked as `100644`, so `./gradlew` fails on a clean macOS/Linux clone.
+  - **P2:** a failed Buy Now started from the bid sheet closed only the dialog; the sheet could hide the error snackbar.
+  - **P2:** asset read and JSON decode errors escaped `FakeAuctionApi.getLots()`, so the app could crash instead of showing Retry.
+  - **P3:** with an empty amount, the open sheet never said the auction had ended. Plus README gaps: the CLI JDK requirement, images needing internet, and a garbled Buy Now sentence.
+  - Concerns to verify, not fixed this round: stale Open state when returning to the app after expiry, the auction panel crowding the details at large font sizes in landscape, TalkBack on the ✕ targets, and the `@Immutable` UI models exposing `List`.
+- **Agent did:**
+  - Asked how to commit, since CLAUDE.md says I commit and slice 6 was still uncommitted. I committed slice 6 first, then the agent committed one fix at a time, staging only each fix's files.
+  - Added one pure `parseWholeDollars` in `core/format/` (`Empty` / `Amount` / `Invalid`, ASCII digits only, up to 7 digits), used by both the bid sheet and the price sheet. Text stays as typed, and the submit button never shows an amount the buyer didn't type.
+  - `getLots` catches only `IOException` and `SerializationException`, so cancellation and programming errors still propagate. Nothing is seeded on failure, so Retry reads the asset again.
+  - Any failed purchase (not available or network) resets the bidding state, which closes the sheet too. The trade-off: a network error also discards the amount typed in the sheet.
+  - `BidSheetUiState.isAuctionEnded` comes from `auction.outcome`. The ended message now takes priority over every other sheet message.
+  - Found that I was already editing the README and changed only my working copy: the test counts, the D10 anchor, and a more accurate lint line. The README was left uncommitted for me.
+- **My corrections:**
+- **Validation:**
+  - Clean `assembleDebug`, `testDebugUnitTest` (179 tests, 16 new: `MoneyInputTest` 6, `VehicleDetailViewModelTest` +5, `FakeAuctionApiTest` +4, `DefaultAuctionRepositoryTest` +1) and `lintDebug` (0 errors, the same 17 pre-existing warnings) pass.
+  - `connectedDebugAndroidTest`: 42/42, 4 new (`BidSheetTest` +2: whole dollars only, ended with an empty amount; `InventoryScreenTest` +1: a decimal budget; `VehicleDetailBiddingFlowTest` +1: a failed Buy Now from the sheet on D-0042 from the real dataset).
+  - The new flow test was run once with the fix reverted: it failed because the sheet was still open, so it does guard the bug.
+  - Pending manual checks: background or lock the device across a lot's end time and return to its detail screen; landscape at maximum font size; TalkBack on the ✕ targets.
+- **Commits:** `50fafed`, `1dca6db`, `f15da98`, `fb6d045`, `eed2e3b`. The README update is not committed yet.
