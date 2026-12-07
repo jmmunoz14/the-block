@@ -16,6 +16,8 @@ data class BidSheetUiState(
     val validation: BidValidation?,
     /** The text isn't plain whole dollars (a decimal, a sign, a separator, too many digits). */
     val isInvalidAmount: Boolean,
+    /** From the auction itself, not the amount: an empty or invalid draft still learns that bidding closed. */
+    val isAuctionEnded: Boolean,
     /** The last submit failed; cleared when the amount changes. */
     val submitError: BidSubmitError?,
     val isSubmitting: Boolean,

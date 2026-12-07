@@ -81,6 +81,14 @@ class BidSheetTest {
     }
 
     @Test
+    fun anEndedAuctionIsReportedEvenWithAnEmptyAmount() {
+        setContent(previewBidSheet(amountText = "", validation = null, quickAmounts = emptyList(), isAuctionEnded = true))
+
+        composeRule.onNodeWithText(text(R.string.bid_error_ended)).assertIsDisplayed()
+        composeRule.onNode(hasClickAction() and hasText(text(R.string.place_bid))).assertIsNotEnabled()
+    }
+
+    @Test
     fun whileSubmittingTheButtonShowsProgressAndCantBeTapped() {
         var submits = 0
         setContent(previewBidSheet(isSubmitting = true), onSubmit = { submits++ })

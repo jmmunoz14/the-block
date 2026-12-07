@@ -322,6 +322,26 @@ class VehicleDetailViewModelTest {
     }
 
     @Test
+    fun `the sheet reports the auction ended even when the amount is empty`() = runTest {
+        val viewModel = subject().viewModel("a")
+
+        viewModel.uiState.test {
+            awaitContentWhere { true }
+            viewModel.onAction(VehicleDetailAction.OpenBidSheet)
+            viewModel.onAction(VehicleDetailAction.BidAmountChanged(""))
+            val open = awaitContentWhere { it.bidSheet?.amountText == "" }.bidSheet!!
+            assertFalse(open.isAuctionEnded)
+
+            // Left open past the end time with nothing typed: no amount to validate, but the sheet still knows.
+            val ended = awaitContentWhere { it.auction.outcome != null }.bidSheet!!
+            assertTrue(ended.isAuctionEnded)
+            assertNull(ended.validation)
+            assertFalse(ended.canSubmit)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `a pasted decimal amount is kept as typed and flagged, never read as a bid 100 times larger`() = runTest {
         assertAmountRejectedAsTyped("21500.00")
     }

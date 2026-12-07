@@ -133,9 +133,13 @@ private fun SubmitButton(state: BidSheetUiState, onSubmit: () -> Unit) {
 
 private data class BidMessage(val text: String, val isError: Boolean)
 
-/** A submit error wins over live validation: it describes what just happened. */
+/**
+ * An ended auction wins over everything: nothing else can be fixed by editing the amount. Then a submit
+ * error, which describes what just happened, then the live validation.
+ */
 @Composable
 private fun bidMessage(state: BidSheetUiState): BidMessage? {
+    if (state.isAuctionEnded) return validationMessage(BidValidation.AuctionEnded)
     when (val error = state.submitError) {
         BidSubmitError.Network -> return BidMessage(stringResource(R.string.bid_error_network), isError = true)
         is BidSubmitError.Rejected -> validationMessage(error.reason)?.let { return it }
@@ -163,12 +167,14 @@ internal fun previewBidSheet(
     submitError: BidSubmitError? = null,
     isSubmitting: Boolean = false,
     isInvalidAmount: Boolean = false,
+    isAuctionEnded: Boolean = false,
 ) = BidSheetUiState(
     amountText = amountText,
     minimumBid = minimumBid,
     quickAmounts = quickAmounts,
     validation = validation,
     isInvalidAmount = isInvalidAmount,
+    isAuctionEnded = isAuctionEnded,
     submitError = submitError,
     isSubmitting = isSubmitting,
 )
@@ -212,4 +218,10 @@ private fun BidSheetNetworkErrorPreview() {
 @Composable
 private fun BidSheetInvalidAmountPreview() {
     BidSheetPreview(previewBidSheet(amountText = "21500.00", validation = null, isInvalidAmount = true))
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BidSheetEndedWithEmptyAmountPreview() {
+    BidSheetPreview(previewBidSheet(amountText = "", validation = null, quickAmounts = emptyList(), isAuctionEnded = true))
 }

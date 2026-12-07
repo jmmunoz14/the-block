@@ -242,6 +242,7 @@ class VehicleDetailViewModel internal constructor(
                 quickAmounts = if (auction.outcome == null) BidRules.quickBidAmounts(minimum, auction.buyNowPrice) else emptyList(),
                 validation = input.dollarsOrNull?.let { validator.validate(auction, it) },
                 isInvalidAmount = input == DollarInput.Invalid,
+                isAuctionEnded = auction.outcome != null,
                 submitError = draft.submitError,
                 isSubmitting = draft.isSubmitting,
             )
