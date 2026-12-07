@@ -6,6 +6,7 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** the challenge allows any stack. The role is Android.
 - **Decision:** a single-module Compose app. Each screen exposes one immutable `UiState`, takes user intents as `Action`s, and sends one-off events through a `Channel`.
 - **Consequence:** predictable state that's easy to test. Modularization is deferred (overkill for the timebox) and listed as future work.
+- **Clarification (slice 2):** navigation clicks are plain UI callbacks from the Route, not Actions. The `Channel` is only for events the ViewModel decides on (e.g. after a bid succeeds).
 
 ## D2. Fake API behind an interface; the repository is the single source of truth
 - **Context:** no backend is provided, but the bid state must update everywhere.
@@ -79,3 +80,18 @@ Short records of notable decisions: context → decision → consequence. Scope 
 - **Context:** placehold.co serves SVG unless the URL names a format, and Coil needs an extra dependency (`coil-svg`) to decode SVG.
 - **Decision:** the mapper adds a `/png` segment to placehold.co URLs that name no format (keeping the query). Other URLs pass through unchanged. It uses `java.net.URI`, because `android.net.Uri` is a stub in JVM tests.
 - **Consequence:** no new dependency, and real photo URLs from a future backend are unaffected.
+
+## D17. The clock reaches composables through `LocalClock`
+- **Context:** the countdown needs "now" every tick, and the rule is to never read the device clock directly.
+- **Decision:** a `staticCompositionLocalOf<Clock>` with no default, provided once in `MainActivity` from the Hilt-injected `Clock`. Previews use `PreviewTheme` (a frozen clock) and UI tests use a clock that follows the compose test clock.
+- **Consequence:** one clock for the data layer and the UI. A missing provider fails loudly instead of silently using device time, and previews and UI tests are deterministic.
+
+## D18. The countdown wakes only when its text changes, and rounds up
+- **Context:** a fixed 1 s timer on every visible card is wasted work when the text only shows minutes or hours.
+- **Decision:** `AuctionCountdown` delays until the text can next change (`nextTickIn`): the next whole second under an hour, the next whole minute above it. Partial units round **up** (8 m 40.2 s → `08:41`), so the text reaches `00:00` exactly at `endsAt`, the same instant the repository flips the lot to Expired.
+- **Consequence:** lots more than an hour out recompose once a minute, and urgent lots once a second. Only the countdown `Text` recomposes. Off-screen cards stop ticking because `LazyColumn` disposes them.
+
+## D19. "Ending soonest" puts expired lots last, most recently ended first
+- **Context:** the spec says expired lots sort last, but not in what order among themselves.
+- **Decision:** open lots by `endsAt` ascending, then expired lots by `endsAt` descending.
+- **Consequence:** a lot that just closed sits right below the open lots, where a buyer still cares about it. Lots that closed hours ago sink to the bottom.

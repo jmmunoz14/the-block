@@ -70,3 +70,21 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - The first run had 8 repository test failures: the repository's `stateIn` ran on a standard test dispatcher, so state hadn't reached `lots.value` when the assertions ran. Fixed by giving the repository an unconfined scope in tests (no change to production code).
   - New decisions: [D14](DECISIONS.md#d14-the-fake-server-owns-end-times), [D15](DECISIONS.md#d15-simulated-network-500-ms-latency-no-random-failures), [D16](DECISIONS.md#d16-placeholder-images-are-requested-as-png).
 - **Commits:**
+
+---
+
+### Slice 2: Inventory list, cards, countdown, loading/error
+- **Prompt:** Read CLAUDE.md and SPEC.md, propose a plan for slice 2 covering US-1 and US-6: UiState/Action types, the ViewModel's flow pipeline, how the countdown ticks without recomposing the card, and the tests.
+- **Agent proposed:**
+  - `InventoryUiState` (Loading / Error / Content of `@Immutable` card models with typed raw values; formatting in the UI through `core/format`) and one `Retry` action. Retry needs no state of its own, because the repository goes back to Loading.
+  - Pipeline: `repository.lots` → drop Sold → sort "ending soonest" → card models, `flowOn(Default)`, `stateIn(WhileSubscribed(5 s))`.
+  - Countdown: the card passes only `endsAt` to `AuctionCountdown`, which reads the clock from `LocalClock` and ticks with `produceState`, waking only when its text can change ([D17](DECISIONS.md#d17-the-clock-reaches-composables-through-localclock), [D18](DECISIONS.md#d18-the-countdown-wakes-only-when-its-text-changes-and-rounds-up)). Status at zero still comes from the repository.
+  - Also proposed: routing card clicks through a ViewModel event `Channel`, and a Compose stability config marking `Instant` stable.
+- **My corrections:**
+- **Validation:**
+  - `assembleDebug`, `testDebugUnitTest` (97 tests, 22 new: `TimeLeftTest` 11, `FormattersTest` 2, `InventoryViewModelTest` 9 on a real repository + `FakeAuctionApi` in virtual time, including the 200-lot dataset, expiry re-sorting, no emissions between expiries, retry, delisting after Buy Now, a bid updating the card) and `lintDebug` pass.
+  - `connectedDebugAndroidTest` on a Pixel 9 Pro API 35 emulator: `InventoryScreenTest` 5/5 (loading, error + Retry, expired badge replaces the countdown, card click, countdown ticks `00:10` → `00:09`). The tick test first failed: the effect starts one frame after composition, so a 1 s advance landed just short of the first tick. Fixed by advancing 1.5 s (the test was wrong, not the app).
+  - Plan change during implementation: the plan said the countdown truncates. Ceiling rounding was used instead, so the text hits `00:00` exactly at `endsAt` and the tick schedule lines up with text changes ([D18](DECISIONS.md#d18-the-countdown-wakes-only-when-its-text-changes-and-rounds-up)).
+  - Manual check on the emulator: 200 cards load after the spinner, and the first lot shows `10:00` in the urgent style. The "Reserve not met" badge was invisible (same color as the card) and was changed to `surface`.
+  - Recomposition (Layout Inspector), pending: confirm the card's recomposition count stays flat while the countdown text increments. No stability config unless the card recomposes on ticks.
+- **Commits:**

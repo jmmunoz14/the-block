@@ -77,6 +77,7 @@ Rules:
 - `XUiState`: an immutable data class or sealed interface (`Loading` / `Error` / `Content`). It's the only thing the screen renders.
 - `XAction`: a sealed interface for user intents. The ViewModel exposes a single `fun onAction(action: XAction)`.
 - One-off events (snackbars, navigation after success) go through a `Channel` exposed as a `Flow`, never as state.
+- Plain UI events with no logic (e.g. a card click that navigates) are handled in the Route directly. Channels are only for events the ViewModel decides on after logic or async work.
 - Split each screen into `XRoute` (gets the ViewModel, collects with `collectAsStateWithLifecycle`) and `XScreen` (stateless; takes state + `onAction`). Provide `@Preview`s for `XScreen` and the key components.
 - Keep filter/search state in `SavedStateHandle` so it survives rotation.
 
@@ -84,6 +85,7 @@ Rules:
 - Never block the main thread: JSON parsing and normalization run on `Dispatchers.Default` (injected, so tests can replace it).
 - `LazyColumn`/`LazyGrid` items always have stable `key`s (the vehicle id) and a `contentType` where relevant.
 - UI state and models are immutable, so Compose can skip unchanged items. If the Compose compiler reports unstable parameters, prefer `@Immutable` first. `kotlinx.collections.immutable` is fine, but ask before adding it (dependency rule).
+- `@Immutable` on UI state/models is fine. Don't add a Compose stability configuration file preemptively: measure recompositions first (Layout Inspector) and add it only for a measured problem.
 - Isolate frequently changing state: the countdown ticks inside its own small composable. Use `derivedStateOf` for values derived from scroll state (e.g. a pinned header).
 - Filtering and sorting happen in the ViewModel (off the UI thread for the full list), never inside composables.
 - Images: Coil with sized requests and a placeholder. No full-size decoding for list thumbnails.

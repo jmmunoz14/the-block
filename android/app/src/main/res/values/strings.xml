@@ -1,9 +1,26 @@
 <resources>
     <string name="app_name">The Block</string>
     <string name="navigate_back">Back</string>
+    <string name="retry">Retry</string>
     <string name="inventory_title">Inventory</string>
-    <string name="inventory_placeholder">Inventory coming soon</string>
-    <string name="inventory_open_sample">Open sample vehicle</string>
+    <string name="inventory_loading">Loading vehicles</string>
+    <string name="inventory_error">Couldn\'t load vehicles. Check your connection and try again.</string>
+    <string name="inventory_empty">No vehicles are listed right now.</string>
+    <string name="vehicle_odometer_location">%1$s · %2$s</string>
+    <string name="vehicle_starting_at">Starting at %1$s</string>
+    <string name="vehicle_no_bids">No bids</string>
+    <plurals name="vehicle_bid_count">
+        <item quantity="one">%d bid</item>
+        <item quantity="other">%d bids</item>
+    </plurals>
+    <string name="vehicle_time_left">Ends in</string>
+    <string name="status_expired">Expired</string>
+    <string name="reserve_none">No reserve</string>
+    <string name="reserve_not_met">Reserve not met</string>
+    <string name="reserve_met">Reserve met</string>
+    <string name="title_rebuilt">Rebuilt title</string>
+    <string name="title_salvage">Salvage title</string>
+    <string name="title_unverified">Title status unverified</string>
     <string name="vehicle_detail_title">Vehicle</string>
     <string name="vehicle_detail_placeholder">Vehicle %1$s</string>
 </resources>
