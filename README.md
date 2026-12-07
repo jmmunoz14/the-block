@@ -14,7 +14,7 @@ The original challenge brief is in [CHALLENGE.md](CHALLENGE.md).
 
 **Requirements**
 
-- Android Studio, a version that supports Android Gradle Plugin 9.4. Its bundled JDK is enough.
+- Android Studio Rabbit 1. Its bundled JDK is enough.
 - Android SDK Platform 37, which Android Studio offers to install on first sync.
 - An emulator or a device running Android 8.1 (API 27) or newer.
 
@@ -49,7 +49,7 @@ The full list, with acceptance criteria, is in [SPEC.md §1](SPEC.md#1-assumptio
 - **Auction times are rebased at launch.** The dataset has only start times, from months ago, so every auction runs 7 days and the schedule is shifted so the first lot ends ~10 minutes after launch, with roughly one more every hour. Each relaunch resets the demo. ([D3](docs/DECISIONS.md#d3-time-normalization))
 - **Bidding:** a fixed $500 increment. The minimum is the current bid + $500, or the starting bid when there are no bids. Money is whole dollars (`Long`), shown in CAD. ([D5](docs/DECISIONS.md#d5-bidding-rules))
 - **Reserve:** the status is shown (No reserve / Reserve not met / Reserve met), never the amount.
-- **Buy Now is buyer-first.** A bid at or above the Buy Now price is never placed as a bid. The app offers to buy at the lower Buy Now price instead. A purchase always needs confirmation and removes the lot from the inventory. ([D6](docs/DECISIONS.md#d6-buyer-first-buy-now-purchased-lots-are-delisted))
+- **Buy Now is buyer-first.** A bid at or above the Buy Now price is never placed as a bid. The app offers to at the Buy Now price, which is never higher than the bid instead. A purchase always needs confirmation and removes the lot from the inventory. ([D6](docs/DECISIONS.md#d6-buyer-first-buy-now-purchased-lots-are-delisted))
 - **Ended auctions:** an expired lot stays listed with an _Expired_ badge and sorts last. The detail screen shows the outcome (won, reserve not met, no bids).
 - **One local buyer, no accounts.** Bids live in memory and reset on relaunch.
 
