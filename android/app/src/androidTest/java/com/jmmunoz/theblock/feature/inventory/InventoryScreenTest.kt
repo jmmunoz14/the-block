@@ -192,6 +192,21 @@ class InventoryScreenTest {
     }
 
     @Test
+    fun scrollToTopButtonAppearsAfterScrollingAndReturnsToFirstCard() {
+        val cards = (1..30).map { card("v$it", Duration.ofHours(it.toLong())) }
+        setContent { InventoryScreen(content(cards = cards), onAction = {}, onVehicleClick = {}) }
+        val scrollToTop = composeRule.onNodeWithContentDescription(context.getString(R.string.scroll_to_top))
+
+        scrollToTop.assertDoesNotExist()
+
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(10)
+        scrollToTop.assertIsDisplayed().performClick()
+
+        composeRule.onNodeWithText("2021 Toyota RAV4 XLE v1").assertIsDisplayed()
+        scrollToTop.assertDoesNotExist()
+    }
+
+    @Test
     fun countdownTicksEverySecondUnderAnHour() {
         composeRule.mainClock.autoAdvance = false
         setContent { AuctionCountdown(endsAt = origin + Duration.ofSeconds(10)) }

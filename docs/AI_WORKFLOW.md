@@ -108,3 +108,18 @@ How this project was built with AI assistance: one short entry per slice. Decisi
   - Noted for slice 6 (US-7): in phone landscape, the pinned bar takes about half the height.
   - New decisions: [D20](DECISIONS.md#d20-filters-live-in-savedstatehandle-as-one-serializable-object), [D21](DECISIONS.md#d21-the-price-sheets-typed-values-are-a-local-draft); D19 extended.
 - **Commits:**
+
+---
+
+### Extra: Scroll-to-top button on the inventory list
+- **Prompt:** Add a FAB that returns to the top: shown only when the first visible item index is > 5 (`derivedStateOf`), with an enter/exit animation; tap → `animateScrollToItem(0)`; bottom content padding so the last card isn't covered; "Scroll to top" content description in `strings.xml`. One Compose UI test: hidden at the top, appears after scrolling, tapping returns to the first item.
+- **Agent proposed:**
+  - The FAB lives in `VehicleList` (a `Box` around the `LazyColumn`), not in the `Scaffold` slot, because the `LazyListState` is owned there and the button is meaningless without cards.
+  - `derivedStateOf { firstVisibleItemIndex > 5 }`, so scrolling recomposes only when the threshold is crossed. `AnimatedVisibility` with fade + scale.
+  - Bottom padding of 16 + 56 (FAB) + 16 dp, always applied, so content doesn't jump when the button appears.
+  - A new `ic_arrow_upward` vector drawable, matching the existing icons (no icons dependency).
+- **My corrections:**
+- **Validation:**
+  - `assembleDebug`, `testDebugUnitTest` pass.
+  - `connectedDebugAndroidTest`: `InventoryScreenTest` all pass, including the new `scrollToTopButtonAppearsAfterScrollingAndReturnsToFirstCard`.
+- **Commits:**

@@ -1,6 +1,12 @@
 package com.jmmunoz.theblock.feature.inventory
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +17,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -21,10 +29,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -42,6 +53,7 @@ import com.jmmunoz.theblock.feature.inventory.components.InventoryNoMatches
 import com.jmmunoz.theblock.feature.inventory.components.VehicleCard
 import com.jmmunoz.theblock.feature.inventory.components.previewCard
 import java.time.Duration
+import kotlinx.coroutines.launch
 
 @Composable
 fun InventoryRoute(
@@ -134,17 +146,37 @@ private fun VehicleList(
     onVehicleClick: (vehicleId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier,
-        state = listState,
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(items = cards, key = { it.id }, contentType = { "vehicle" }) { card ->
-            VehicleCard(card = card, onClick = { onVehicleClick(card.id) })
+    val showScrollToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > SCROLL_TO_TOP_THRESHOLD } }
+    val scope = rememberCoroutineScope()
+    Box(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            // Room under the last card for the FAB. Kept even while it's hidden, so the content never jumps.
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + FabSize + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items = cards, key = { it.id }, contentType = { "vehicle" }) { card ->
+                VehicleCard(card = card, onClick = { onVehicleClick(card.id) })
+            }
+        }
+        AnimatedVisibility(
+            visible = showScrollToTop,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+            enter = fadeIn() + scaleIn(),
+            exit = fadeOut() + scaleOut(),
+        ) {
+            FloatingActionButton(onClick = { scope.launch { listState.animateScrollToItem(0) } }) {
+                Icon(painterResource(R.drawable.ic_arrow_upward), contentDescription = stringResource(R.string.scroll_to_top))
+            }
         }
     }
 }
+
+private const val SCROLL_TO_TOP_THRESHOLD = 5
+private val FabSize = 56.dp
 
 @Preview(showBackground = true)
 @Composable

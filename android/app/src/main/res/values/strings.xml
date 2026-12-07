@@ -7,6 +7,7 @@
     <string name="inventory_error">Couldn\'t load vehicles. Check your connection and try again.</string>
     <string name="inventory_empty">No vehicles are listed right now.</string>
     <string name="inventory_no_matches">No vehicles match your filters.</string>
+    <string name="scroll_to_top">Scroll to top</string>
     <string name="clear_filters">Clear filters</string>
     <string name="search_hint">Search make, model, year or lot</string>
     <string name="search_clear">Clear search</string>
